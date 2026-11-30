@@ -75,4 +75,15 @@ const papers = defineCollection({
 	}),
 });
 
-export const collections = { blog, blogKo, comics, papers };
+// Informal short notes, shared between the two localized feed pages.
+const threads = defineCollection({
+	loader: glob({ base: './src/content/threads', pattern: '**/[^_]*.md' }),
+	schema: z.object({
+		title: z.string().trim().min(1).optional(),
+		pubDate: z.coerce.date(),
+		lang: z.enum(['en', 'ko']).default('ko'),
+		draft: z.boolean().default(true),
+	}),
+});
+
+export const collections = { blog, blogKo, comics, papers, threads };

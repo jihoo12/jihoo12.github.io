@@ -29,6 +29,6 @@ export const ogLocale = (lang: Lang) => (lang === 'ko' ? 'ko_KR' : 'en_US');
 export const dateLabel = (lang: Lang) => new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', { dateStyle: 'medium' });
 
 export const nav = {
-	en: { home: 'Home', projects: 'Projects', journal: 'Journal', comics: 'Comics', nixchan: 'Nixchan', about: 'About', main: 'Main navigation', homeLabel: 'Jihoo home', clock: 'Switch between day and night', switchTo: '한국어', switchLabel: '한국어로 보기', threeD: '3D', threeDLabel: 'Walk the 3D path, on Nixchan’s site' },
-	ko: { home: '홈', projects: '프로젝트', journal: '저널', comics: '만화', nixchan: '닉스쨩', about: '소개', main: '주 메뉴', homeLabel: 'Jihoo 홈', clock: '낮과 밤 바꾸기', switchTo: 'EN', switchLabel: 'View in English', threeD: '3D', threeDLabel: '닉스쨩 사이트에서 3D 길 걷기' },
+	en: { home: 'Home', projects: 'Projects', journal: 'Journal', comics: 'Comics', threads: 'Threads', nixchan: 'Nixchan', about: 'About', main: 'Main navigation', homeLabel: 'Jihoo home', clock: 'Switch between day and night', switchTo: '한국어', switchLabel: '한국어로 보기', threeD: '3D', threeDLabel: 'Walk the 3D path, on Nixchan’s site' },
+	ko: { home: '홈', projects: '프로젝트', journal: '저널', comics: '만화', threads: '스레드', nixchan: '닉스쨩', about: '소개', main: '주 메뉴', homeLabel: 'Jihoo 홈', clock: '낮과 밤 바꾸기', switchTo: 'EN', switchLabel: 'View in English', threeD: '3D', threeDLabel: '닉스쨩 사이트에서 3D 길 걷기' },
 } satisfies Record<Lang, Record<string, string>>;

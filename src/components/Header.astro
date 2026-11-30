@@ -17,6 +17,7 @@ const links = [
 	{ label: t.projects, href: '/projects/', active: current.startsWith('/projects'), drop: 44 },
 	{ label: t.journal, href: '/blog/', active: current.startsWith('/blog') || current.startsWith('/papers'), drop: 18 },
 	{ label: t.comics, href: '/comics/', active: current.startsWith('/comics'), drop: 30 },
+	{ label: t.threads, href: '/threads/', active: current.startsWith('/threads'), drop: 22 },
 	{ label: t.about, href: '/about/', active: current.startsWith('/about'), drop: 36 },
 ].map((link) => ({ ...link, href: localize(link.href, lang) }));
 // The character profile is on Nixchan's own site (github.com/jihoo12/nixchan).
@@ -84,7 +85,7 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 	.lang { height: 40px; padding: 0 13px; font-size: 14px; color: var(--accent); }
 	/* The 3D page is for computers, so only they get a sign to it. */
 	.three-d { display: none; height: 40px; padding: 0 13px; font-size: 14px; color: var(--accent); }
-	@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+	@media (hover: hover) and (pointer: fine) and (min-width: 981px) {
 		.three-d { display: inline-flex; }
 	}
 	.clock { width: 42px; height: 40px; justify-content: center; padding: 0; font-size: 20px; color: var(--accent); }
@@ -97,7 +98,7 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 		60% { transform: rotate(-1.8deg); }
 		85% { transform: rotate(.7deg); }
 	}
-	@media (max-width: 900px) {
+	@media (max-width: 980px) {
 		.github { display: none; }
 		.home-link { display: none; }
 		nav, .right { gap: 8px; }
@@ -110,14 +111,14 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 		.clock { width: 40px; height: 38px; padding: 0; font-size: 19px; }
 	}
 	/* Too many signs for one string line on a phone: the tabs get their own row, hung from a plank. */
-	@media (max-width: 560px) {
+	@media (max-width: 660px) {
 		.signs { flex-wrap: wrap; row-gap: 0; }
 		nav { order: 3; position: relative; flex: 0 0 100%; gap: 6px; margin-top: 18px; }
 		nav::before {
 			content: ''; position: absolute; z-index: 1; top: 0; left: -6px; right: -6px; height: 8px;
 			border-radius: 4px; background: var(--plank); box-shadow: 0 8px 14px -8px var(--shadow);
 		}
-		nav .sign { --hang: calc(var(--drop) / 2 + 8px); flex: 1 1 0; justify-content: center; min-width: 0; padding: 8px 2px; font-size: 13px; }
+		nav .sign { --hang: calc(var(--drop) / 2 + 8px); flex: 1 1 0; justify-content: center; min-width: 0; padding: 8px 2px; font-size: clamp(11px, 3.2vw, 13px); }
 	}
 	@media (prefers-reduced-motion: reduce) { .sign:hover { animation: none; } }
 </style>

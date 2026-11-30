@@ -7,7 +7,7 @@ A clean, responsive personal website and journal, built with Astro and published
 - **Home** — welcoming introduction, original hero artwork, and journal preview.
 - **About** — a short personal introduction.
 - **Journal** — a simple post index with a friendly empty state.
-- **Projects** and **Comics**.
+- **Projects**, **Comics**, and **Threads** (short notes in Korean or English).
 
 Nixchan's world (her island, her house, the grey place, the 3D path, the gallery and its games,
 Nixkit, her snow magic and her own page) is a site of its own now:

@@ -51,3 +51,15 @@ their own initiative.
 - A Korean version lives in `src/content/blog-ko/` under the same file name.
 - **Taking something down**: delete it, and add its old address (and the `/ko/` one) to
   `redirects` in `astro.config.mjs` so links to it don't break.
+
+## Threads
+
+Threads is a separate feed for quick notes, loose thoughts, links, and work in progress.
+No minimum length, cover art, translation, or completed result is required. Short follow-ups
+are welcome here. This exception does not change the rules for the blog, comics, or papers.
+
+Add a requested thread as Markdown in `src/content/threads/`. Set `pubDate` and the writing
+language (with `lang: ko` or `lang: en`); a title is optional. A note can be a single sentence.
+Threads default to draft and appear in the development preview. Set `draft: false` only when
+Jihoo approves that note for publication. The feed is shared between the Korean and English
+pages and keeps each note in its original language.

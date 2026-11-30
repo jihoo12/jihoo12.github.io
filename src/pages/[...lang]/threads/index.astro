@@ -1,0 +1,89 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseHead from '../../../components/BaseHead.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import { dateLabel, langPaths, ogLocale, pairAlternates, routeLang } from '../../../i18n';
+
+export const getStaticPaths = langPaths;
+const lang = routeLang(Astro.params.lang);
+const t = lang === 'ko'
+  ? {
+      title: '스레드', eyebrow: '책상 한켠',
+      summary: '짧은 메모, 작업 중인 생각, 나중에 다시 보고 싶은 링크를 모아 두는 곳이에요.',
+      empty: '아직 올라온 메모가 없어요.', draft: '초안', permalink: '이 메모의 링크',
+    }
+  : {
+      title: 'Threads', eyebrow: 'DESK NOTES',
+      summary: 'Quick notes, half-formed ideas, and links I want to come back to.',
+      empty: 'No notes here yet.', draft: 'Draft', permalink: 'Link to this note',
+    };
+const threads = await getCollection('threads', ({ data }) => import.meta.env.DEV || !data.draft);
+threads.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || a.id.localeCompare(b.id));
+const entries = await Promise.all(threads.map(async (entry) => ({
+  entry,
+  id: 'note-' + entry.id,
+  ...(await render(entry)),
+})));
+const formatDate = dateLabel(lang);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <BaseHead title={t.title + ' | Jihoo'} description={t.summary} locale={ogLocale(lang)} alternates={pairAlternates('/threads/')} />
+  </head>
+  <body>
+    <Header />
+    <main class="wrap threads-main">
+      <div class="threads-column">
+        <header class="feed-head">
+          <span class="eyebrow">{t.eyebrow}</span>
+          <h1>{t.title}<span class="period">.</span></h1>
+          <p>{t.summary}</p>
+        </header>
+        {entries.length ? (
+          <ol class="feed" aria-label={t.title}>
+            {entries.map(({ entry, id, Content }) => (
+              <li>
+                <article id={id}>
+                  <div class="note-meta">
+                    <time datetime={entry.data.pubDate.toISOString()}>{formatDate.format(entry.data.pubDate)}</time>
+                    {entry.data.draft && <span class="draft">{t.draft}</span>}
+                    <a class="permalink" href={'#' + encodeURIComponent(id)} aria-label={t.permalink}>#</a>
+                  </div>
+                  <div lang={entry.data.lang} class="thread-text">
+                    {entry.data.title && <h2>{entry.data.title}</h2>}
+                    <Content />
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="empty">{t.empty}</p>
+        )}
+      </div>
+    </main>
+    <Footer />
+  </body>
+</html>
+<style>
+  .threads-main { min-height: 68vh; padding-block: clamp(52px, 9vw, 100px) 110px; }
+  .threads-column { max-width: 680px; margin-inline: auto; }
+  .feed-head { margin-bottom: 38px; }
+  h1 { font-size: clamp(44px, 8vw, 72px); line-height: 1.12; margin: 14px 0; }
+  .feed-head p, .empty { color: var(--muted); line-height: 1.8; }
+  .empty { background: var(--surface); padding: 22px 24px; border: 1px dashed var(--edge); border-radius: 12px; }
+  .feed { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  article { scroll-margin-top: 20px; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 18px 22px; }
+  article:target { outline: 2px solid var(--accent); }
+  .note-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+  .permalink { margin-inline-start: auto; padding: 2px 8px; color: var(--accent); }
+  .draft { border: 1px solid var(--edge); border-radius: 999px; padding: 1px 7px; }
+  .thread-text { line-height: 1.75; }
+  .thread-text h2 { font-size: 1.15rem; margin: 8px 0; }
+  .thread-text :global(p) { margin: 8px 0 0; }
+  .thread-text :global(a) { text-decoration: underline; color: var(--accent); }
+  .thread-text :global(img) { display: block; max-width: 100%; height: auto; }
+  .thread-text :global(pre) { overflow: auto; padding: 12px; border-radius: 8px; }
+</style>
