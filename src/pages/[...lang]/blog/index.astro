@@ -28,9 +28,9 @@ const t = ko
       emptyArt: 'Nixchan napping with a penguin', empty: "It's a little quiet here.", emptySub: "I'm working on my first note. See you soon!", home: 'Back to home →',
     };
 
-const translations = new Map((await getCollection('blogKo')).map((p) => [p.id, p]));
+const translations = new Map((await getCollection('blogKo', ({ data }) => import.meta.env.DEV || !data.draft)).map((p) => [p.id, p]));
 // The Korean journal lists every post: the translation when there is one, the English original otherwise.
-const posts = (await getCollection('blog'))
+const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .map((post) => {
     const translation = translations.get(post.id);

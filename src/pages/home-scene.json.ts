@@ -18,7 +18,7 @@ export const GET: APIRoute = async () => {
 		href: data.repo,
 	}));
 
-	const posts = (await getCollection('blog'))
+	const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
 		.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
 		.slice(0, 3)
 		.map((post) => ({

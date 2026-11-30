@@ -14,6 +14,8 @@ const blog = defineCollection({
 			pubDate: z.coerce.date(),
 			updatedDate: z.coerce.date().optional(),
 			heroImage: z.optional(image()),
+			// Only shows up in `astro dev`.
+			draft: z.boolean().default(false),
 		}),
 });
 
@@ -29,6 +31,7 @@ const blogKo = defineCollection({
 			// The date of the English version this translation follows.
 			translatedFrom: z.coerce.date(),
 			heroImage: z.optional(image()),
+			draft: z.boolean().default(false),
 		}),
 });
 

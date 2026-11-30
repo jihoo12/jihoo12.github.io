@@ -15,6 +15,8 @@ cat > "$FILE_NAME" << EOF
 title: "$TITLE"
 description: "$DESC"
 pubDate: $PUB_DATE
+# Remove this line when Jihoo says it is ready to publish.
+draft: true
 ---
 
 Write your post here.
