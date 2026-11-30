@@ -2,12 +2,13 @@
 title: "jihoo: Ownership Without Lifetimes"
 description: "A systems language that is memory-safe without lifetime annotations or a garbage collector, matches C on the benchmarks, and checks every borrow with a 523-line kernel that trusts nothing the rest of the compiler decided."
 pubDate: 2026-10-25
+updatedDate: 2026-11-30
 heroImage: "../../assets/nixchan/nixchan-coding-01.png"
 ---
 
 Rust showed that a language can be memory-safe without a garbage collector. The price is lifetimes: `'a` in signatures, `'a` in structs, and error messages about borrows that outlive the thing they borrow. Most of the time that price is worth paying. But I kept wondering how much of it is essential.
 
-**[jihoo](https://github.com/jihoolang/jihoo)** is my answer to that question. It is a systems language with one owner per value, no garbage collector, no reference counting, and **no lifetime annotations anywhere**. It compiles through LLVM, and on the benchmarks I've run it matches C compiled by clang, with bounds checks on.
+**[jihoo](https://github.com/jihoo-language/jihoo)** is my answer to that question. It is a systems language with one owner per value, no garbage collector, no reference counting, and **no lifetime annotations anywhere**. It compiles through LLVM, and on the benchmarks I've run it matches C compiled by clang, with bounds checks on.
 
 The trick isn't a smarter borrow checker. It's a smaller language for references: in jihoo, a borrow can never escape the function that made it, except in ways the compiler can see from a single function body. This post is about what that buys, what it costs, and how it's checked.
 
@@ -314,7 +315,7 @@ This is version 0.1, and it's a rewrite. The first jihoo had three profiles with
 
 The bigger lesson was about implicit copies. Value semantics with inferred moves is pleasant to write, but a small change could turn a move into a copy of a whole tree, and I ended up building tools just to find those copies after the fact. Thirteen of the last 25 items on the old roadmap were about copies. 0.1 makes the opposite choice: moves are checked, copies are written out, and mutation goes through `inout` instead of "take it and return it."
 
-The [design document](https://jihoolang.github.io/jihoo/internals/redesign/) explains the rewrite in more detail.
+The [design document](https://jihoo-language.github.io/jihoo/internals/redesign/) explains the rewrite in more detail.
 
 ## What's next
 
@@ -330,24 +331,46 @@ After that:
 - **Threads, channels, and locks** as library code over atomics.
 - **Better errors**: more than one per run, and notes that show where a moved value went.
 
+## Update: Jihoo2
+
+*Added November 2026.* After this post, jihoo grew an experimental dependent type system (`#![dependent_core]` modules, the `jihoo core` command, `.jhc` files, dependent libraries, and Lean proofs for that core). [Jihoo2](https://github.com/jihoo-language/jihoo2) is a separate version without it. It keeps the part this post is about: ownership and scoped borrows, with no lifetime annotations and no garbage collector.
+
+Leaving out the dependent core doesn't mean dropping verification: the verifier still proves contracts over MIR. Generics are still resolved at compile time, and the first goal above is done: the compiler is written in jihoo and builds native programs through LLVM. The loop from the borrowing section above is still rejected:
+
+~~~jihoo
+fn main() {
+    var v = Vec(i64).new()
+    v.push(1)
+    for x in v {
+        v.push(x)   // error: `v` is changed here while it is borrowed
+    }
+}
+~~~
+
+~~~sh
+nix run github:jihoo-language/jihoo2 -- run hello.jh
+~~~
+
+[Jihoo2 documentation](https://jihoo-language.github.io/jihoo2/)
+
 ## Try it
 
 jihoo runs on x86_64 and aarch64 Linux. With [Nix](https://nixos.org/) you don't need to install anything else, because the flake brings clang and lld:
 
 ~~~sh
-nix run github:jihoolang/jihoo -- run hello.jh
+nix run github:jihoo-language/jihoo -- run hello.jh
 ~~~
 
 Or build from source:
 
 ~~~sh
-git clone https://github.com/jihoolang/jihoo
+git clone https://github.com/jihoo-language/jihoo
 cd jihoo
 nix develop
 cargo run -- run examples/ownership.jh
 cargo run -- emit-mir examples/hello.jh     # see the MIR the kernel checks
 ~~~
 
-The [documentation](https://jihoolang.github.io/jihoo/) starts with a tour of the language, and the [borrowing](https://jihoolang.github.io/jihoo/language/borrowing/) page covers the rules in this post in full.
+The [documentation](https://jihoo-language.github.io/jihoo/) starts with a tour of the language, and the [borrowing](https://jihoo-language.github.io/jihoo/language/borrowing/) page covers the rules in this post in full.
 
 The question I started with was how much of Rust's lifetime machinery is essential. My answer so far is that for a large class of programs, the ones built from trees, tables, and indices, almost none of it is, provided references stay where the compiler can see them. Writing the jihoo compiler in jihoo will be the real test of that answer.

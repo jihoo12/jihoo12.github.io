@@ -4,7 +4,7 @@ abstract: "Two resource histories can end in the same state yet admit different 
 pubDate: 2026-11-20
 authors: ["Jihoo"]
 writtenWith: "OpenAI Codex"
-code: "https://github.com/jihoolang/jihoo/tree/5b8e245eac802734a544bf50e5cd16cf34aaa6a6"
+code: "https://github.com/jihoo-language/jihoo/tree/5b8e245eac802734a544bf50e5cd16cf34aaa6a6"
 lang: en
 ---
 
@@ -118,11 +118,11 @@ scripts/proof-limits.sh out/jihoo run examples/observed_histories.jh
 
 The first example prints `minimum ordered observations: 3`. The second prints `Minutes approved` when the publisher consumes the archive's packet.
 
-[^lamp]: Jihoo, [runnable observation-budget example](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/examples/observation_budget.jh).
+[^lamp]: Jihoo, [runnable observation-budget example](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/examples/observation_budget.jh).
 [^families]: Glasgow Haskell Compiler, [Closed type families](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/type_families.html#closed-type-families).
-[^semantics]: Jihoo, [formation, evaluation and equality rules](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/docs/language/observed-histories.md).
-[^packet]: Jihoo, [passing an owned packet between observers](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/examples/observed_histories.jh).
+[^semantics]: Jihoo, [formation, evaluation and equality rules](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/docs/language/observed-histories.md).
+[^packet]: Jihoo, [passing an owned packet between observers](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/examples/observed_histories.jh).
 [^simon]: Paweł Gawrychowski, Maria Kosche, Tore Koß, Florin Manea and Stefan Siemer, [Efficiently Testing Simon’s Congruence](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.STACS.2021.34), STACS 2021.
 [^provenance]: James Cheney, Umut Acar and Amal Ahmed, [Provenance Traces](https://arxiv.org/abs/0812.0564), 2008.
-[^algorithm]: Jihoo, [resource evaluation](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/compiler/history.jh) and [separation algorithm](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/compiler/history_distance.jh).
-[^fixtures]: Jihoo, [budget, symmetry and stuttering cases](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/tests/run/observation_budget.jh) and [rejection of a spent read](https://github.com/jihoolang/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/tests/fail/observation_budget_invalid.jh).
+[^algorithm]: Jihoo, [resource evaluation](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/compiler/history.jh) and [separation algorithm](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/compiler/history_distance.jh).
+[^fixtures]: Jihoo, [budget, symmetry and stuttering cases](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/tests/run/observation_budget.jh) and [rejection of a spent read](https://github.com/jihoo-language/jihoo/blob/5b8e245eac802734a544bf50e5cd16cf34aaa6a6/tests/fail/observation_budget_invalid.jh).

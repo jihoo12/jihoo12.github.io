@@ -5,7 +5,7 @@ pubDate: 2026-11-13
 heroImage: "../../assets/nixchan/nixchan-release-party-01.png"
 ---
 
-**[jihoo 0.6.0 is out](https://github.com/jihoolang/jihoo/releases/tag/v0.6.0).** This release is about making facts a program already knows useful to the code that comes next.
+**[jihoo 0.6.0 is out](https://github.com/jihoo-language/jihoo/releases/tag/v0.6.0).** This release is about making facts a program already knows useful to the code that comes next.
 
 A loop builds a list with exactly `n` elements. A filter keeps at most that many. A copy needs enough room in its destination. Usually those facts live in the programmer's head, a comment, or another runtime check. In jihoo's dependent modules, they can travel with the values and become checked evidence for the next operation.
 
@@ -13,7 +13,7 @@ A loop builds a list with exactly `n` elements. A filter keeps at most that many
 
 ## A length that survives the next operation
 
-Here is a small example from the [sized-list documentation](https://github.com/jihoolang/jihoo/blob/v0.6.0/docs/language/sized-lists.md):
+Here is a small example from the [sized-list documentation](https://github.com/jihoo-language/jihoo/blob/v0.6.0/docs/language/sized-lists.md):
 
 ```text
 #![dependent_core]
@@ -46,13 +46,13 @@ The collection work goes in both directions:
 
 These are small connections, but together they make proofs reusable. The caller can establish a bound once, then pass it into an operation that needs it. The libraries check lengths and access bounds; general pointwise content-preservation theorems remain future work. Element order and copy behavior are covered by regression tests.
 
-The [list-to-buffer guide](https://github.com/jihoolang/jihoo/blob/v0.6.0/docs/language/list-buffer-transfer.md) explains the ownership and costs with complete examples.
+The [list-to-buffer guide](https://github.com/jihoo-language/jihoo/blob/v0.6.0/docs/language/list-buffer-transfer.md) explains the ownership and costs with complete examples.
 
 ## Less proof plumbing
 
 Dependent function ergonomics, indexed records, module privacy, annotations and conversion all received attention in 0.6.0. Private fields let a library keep the evidence behind a collection's public interface. Local functions remain restricted; this does not introduce unrestricted closures.
 
-For short equality and ordering arguments, there is also [`auto()`](https://github.com/jihoolang/jihoo/blob/v0.6.0/docs/language/proof-automation.md). Given an expected `Eq` or `Lt` goal, it searches local facts and explicit hints, then constructs an ordinary proof term for the existing checker to check. You still write where the evidence belongs.
+For short equality and ordering arguments, there is also [`auto()`](https://github.com/jihoo-language/jihoo/blob/v0.6.0/docs/language/proof-automation.md). Given an expected `Eq` or `Lt` goal, it searches local facts and explicit hints, then constructs an ordinary proof term for the existing checker to check. You still write where the evidence belongs.
 
 That is useful for the small steps between a library lemma and a buffer access. Search is bounded and incomplete, so a harder goal may need a more specific lemma or a handwritten proof. It does not do general automatic induction.
 
@@ -64,13 +64,13 @@ The formal work has moved forward alongside the libraries. Restricted Lean resul
 
 Those are meaningful pieces of the larger argument, with explicit assumptions about inputs, layout, machine widths and resources. They do not yet compose into a correctness theorem for every accepted jihoo program. In particular, the native checker is tested rather than proved correct; production lowering, MIR-to-LLVM, LLVM, and the concrete allocator and runtime remain trust boundaries or open proof obligations. Successful allocation in an abstract model does not establish physical allocation success.
 
-The [tagged proof-status assessment](https://github.com/jihoolang/jihoo/blob/v0.6.0/docs/internals/0.6-proof-status.md) records the precise scope and remaining work. That is the place to check a particular theorem's coverage. The announcement here is simpler: more useful dependent programs, more reusable evidence, and a better-tested release.
+The [tagged proof-status assessment](https://github.com/jihoo-language/jihoo/blob/v0.6.0/docs/internals/0.6-proof-status.md) records the precise scope and remaining work. That is the place to check a particular theorem's coverage. The announcement here is simpler: more useful dependent programs, more reusable evidence, and a better-tested release.
 
 ## Try 0.6.0
 
-The [release page](https://github.com/jihoolang/jihoo/releases/tag/v0.6.0) has Linux archives for **x86_64 and ARM64**, with SHA-256 files. Verify the checksum and keep the bundled libraries with the compiler.
+The [release page](https://github.com/jihoo-language/jihoo/releases/tag/v0.6.0) has Linux archives for **x86_64 and ARM64**, with SHA-256 files. Verify the checksum and keep the bundled libraries with the compiler.
 
-The published release is commit [`644ccf1`](https://github.com/jihoolang/jihoo/commit/644ccf1280c7e88bd0fbdf1d561d44bd903a2975). Its [release workflow](https://github.com/jihoolang/jihoo/actions/runs/43525140985) passed packaged-archive and dependent-consumer smoke tests on native runners for both architectures. Those native tests used the pinned Nix LLVM environment; compatibility with arbitrary distribution-provided LLVM versions is not established by them.
+The published release is commit [`644ccf1`](https://github.com/jihoo-language/jihoo/commit/644ccf1280c7e88bd0fbdf1d561d44bd903a2975). Its [release workflow](https://github.com/jihoo-language/jihoo/actions/runs/43525140985) passed packaged-archive and dependent-consumer smoke tests on native runners for both architectures. Those native tests used the pinned Nix LLVM environment; compatibility with arbitrary distribution-provided LLVM versions is not established by them.
 
 If you build from source, the bootstrap seed intentionally remains **0.5.0**. The released compiler and package are **0.6.0**.
 
