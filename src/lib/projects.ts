@@ -12,6 +12,8 @@ export interface ProjectData {
 	repo: string;
 	homepage: string;
 	stars: number;
+	// The GitHub account the repo lives under; each account is one family of projects.
+	owner: string;
 	package?: { registry: 'npm' | 'pypi'; name: string };
 }
 
@@ -36,6 +38,7 @@ function fromRepo(repo: RepoActivity): ProjectData {
 		repo: repo.url,
 		homepage: repo.homepage,
 		stars: repo.stars,
+		owner: repo.fullName.split('/')[0],
 		package: PACKAGES[repo.fullName.toLowerCase()],
 	};
 }

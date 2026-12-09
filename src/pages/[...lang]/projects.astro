@@ -3,7 +3,7 @@ import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { PROFILES } from '../../consts';
+import { FAMILIES, GITHUB_USER, PROFILES } from '../../consts';
 import { ACTIVITY_DAYS } from '../../lib/activity';
 import { rankedProjects } from '../../lib/projects';
 import { Image } from 'astro:assets';
@@ -16,26 +16,48 @@ const ko = lang === 'ko';
 const t = ko
 	? {
 			title: '프로젝트 — Jihoo', description: '제가 만들고 있는 언어, 운영체제, 컴포지터, 그리고 작은 라이브러리들.',
-			eyebrow: '만들고 있는 것들', h1: '프로젝트', art: '로드맵 화이트보드를 가리키는 닉스쨩', featured: '대표 프로젝트',
-			note: `최근 ${ACTIVITY_DAYS}일 동안 가장 바빴던 리포예요. GitHub에서 바로 가져와 매일 새로 고쳐요.`,
-			also: '이것저것 만지작거리는 중', smaller: '작은 실험들', more: 'GitHub에서 더 보기',
-			commits: (n: number) => `커밋 ${n} · ${ACTIVITY_DAYS}일`,
+			eyebrow: '만들고 있는 것들', h1: '프로젝트', art: '로드맵 화이트보드를 가리키는 닉스쨩',
+			note: `최근 ${ACTIVITY_DAYS}일 동안 커밋이 있었던 리포를 GitHub에서 바로 가져와 매일 새로 고쳐요. 바쁜 리포일수록 키가 커요.`,
+			family: (repos: number, commits: number) => `리포 ${repos}개 · 커밋 ${commits}`,
+			also: '이것도 있어요', commits: (n: number) => `커밋 ${n}개`,
 		}
 	: {
 			title: 'Projects — Jihoo', description: "Languages, operating systems, compositors and small libraries I've been building.",
-			eyebrow: "THINGS I'M BUILDING", h1: 'Projects', art: 'Nixchan pointing at a roadmap whiteboard', featured: 'Featured projects',
-			note: `The busiest repos of the last ${ACTIVITY_DAYS} days, straight from GitHub and refreshed daily.`,
-			also: 'ALSO TINKERING WITH', smaller: 'Smaller experiments', more: 'More on GitHub',
-			commits: (n: number) => `${n} commits · ${ACTIVITY_DAYS}d`,
+			eyebrow: "THINGS I'M BUILDING", h1: 'Projects', art: 'Nixchan pointing at a roadmap whiteboard',
+			note: `Every repo with commits in the last ${ACTIVITY_DAYS} days, straight from GitHub and refreshed daily. The busier, the taller.`,
+			family: (repos: number, commits: number) => `${repos} ${repos === 1 ? 'repo' : 'repos'} · ${commits} commits`,
+			also: 'Also here', commits: (n: number) => `${n} ${n === 1 ? 'commit' : 'commits'}`,
 		};
 
-// Everything here comes from GitHub at build time: the top FEATURED by commits get the big cards,
-// the next MORE_EXPERIMENTS are listed below them.
-const FEATURED = 6;
-const MORE_EXPERIMENTS = 10;
-const ranked = await rankedProjects();
-const featured = ranked.slice(0, FEATURED);
-const experiments = ranked.slice(FEATURED, FEATURED + MORE_EXPERIMENTS);
+// Everything here comes from GitHub at build time. Each account is a family on its own shelf, busiest
+// family first and my own account last; on a shelf the busiest repo gets the big card, and every repo
+// stands taller the busier it was (square-root scale, as on the homepage).
+const MAX_RISE = 110;
+// More than this many cards and a shelf gets too crowded to read: the rest go under it as name tags.
+const ON_SHELF = 4;
+const byOwner = new Map<string, Awaited<ReturnType<typeof rankedProjects>>>();
+for (const project of await rankedProjects()) {
+	const list = byOwner.get(project.data.owner) ?? [];
+	list.push(project);
+	byOwner.set(project.data.owner, list);
+}
+const families = [...byOwner]
+	.map(([owner, projects]) => {
+		const shelf = projects.slice(0, ON_SHELF);
+		const roots = shelf.map((p) => Math.sqrt(p.commits));
+		const top = Math.max(...roots);
+		const low = Math.min(...roots);
+		return {
+			owner,
+			name: FAMILIES[owner]?.[lang].name ?? owner,
+			blurb: FAMILIES[owner]?.[lang].blurb,
+			commits: projects.reduce((sum, p) => sum + p.commits, 0),
+			count: projects.length,
+			shelf: shelf.map((p, i) => ({ ...p, busy: top > low ? (roots[i] - low) / (top - low) : 1 })),
+			rest: projects.slice(ON_SHELF),
+		};
+	})
+	.sort((a, b) => Number(a.owner === GITHUB_USER) - Number(b.owner === GITHUB_USER) || b.commits - a.commits);
 ---
 <!doctype html>
 <html lang={lang}>
@@ -56,39 +78,37 @@ const experiments = ranked.slice(FEATURED, FEATURED + MORE_EXPERIMENTS);
 			</div>
 			</div><div class="art"><Image src={roadmapArt} alt={t.art} width={600} loading="eager" /></div></div>
 
-			<section class="featured" aria-label={t.featured}>
-				{featured.map(({ data, commits }) => (
-					<div class="shelf">
-						<ProjectCard project={data} commits={commits} detailed lang={lang} />
-						<span class="plank"></span>
-					</div>
-				))}
-			</section>
-			<p class="featured-note">{t.note}</p>
-
-			{experiments.length > 0 && (
-				<section class="experiments" aria-labelledby="experiments-title">
-					<div class="section-top">
+			{families.map((family) => (
+				<section class="family" aria-labelledby={`family-${family.owner}`}>
+					<div class="family-head">
 						<div>
-							<span class="eyebrow">{t.also}</span>
-							<h2 id="experiments-title">{t.smaller}<span class="period">.</span></h2>
+							<a class="eyebrow owner" href={`https://github.com/${family.owner}`} target="_blank" rel="noopener noreferrer">github.com/{family.owner} <span aria-hidden="true">↗</span></a>
+							<h2 id={`family-${family.owner}`}>{family.name}<span class="period">.</span></h2>
+							{family.blurb && <p>{family.blurb}</p>}
 						</div>
-						<a class="text-link" href={PROFILES.github} target="_blank" rel="noopener noreferrer">{t.more} <span aria-hidden="true">↗</span></a>
+						<span class="family-count">{t.family(family.count, family.commits)}</span>
 					</div>
-					<div class="experiment-list">
-						{experiments.map(({ data, commits }) => (
-							<a class="experiment" href={data.repo} target="_blank" rel="noopener noreferrer">
-								<div>
-									<span class="experiment-meta">{[data.language, t.commits(commits)].filter(Boolean).join(' · ')}</span>
-									<h3>{data.title}</h3>
-									<p lang="en">{data.tagline}</p>
-								</div>
-								<span class="experiment-arrow" aria-hidden="true">↗</span>
-							</a>
+					<div class="shelf">
+						{family.shelf.map(({ data, commits, busy }, i) => (
+							<div class:list={['stand', { lead: i === 0 }]} style={`--rise:${Math.round(busy * MAX_RISE)}px;--busy:${busy.toFixed(3)}`}>
+								<ProjectCard project={data} commits={commits} detailed={i === 0} lang={lang} />
+							</div>
 						))}
 					</div>
+					<span class="plank"></span>
+					{family.rest.length > 0 && (
+						<div class="rest">
+							<span class="rest-label">{t.also}</span>
+							<ul>
+								{family.rest.map(({ data, commits }) => (
+									<li><a href={data.repo} target="_blank" rel="noopener noreferrer" title={data.tagline} lang="en">{data.title}<span>{t.commits(commits)}</span></a></li>
+								))}
+							</ul>
+						</div>
+					)}
 				</section>
-			)}
+			))}
+			<p class="featured-note">{t.note}</p>
 		</main>
 		<Footer />
 	</body>
@@ -143,86 +163,138 @@ const experiments = ranked.slice(FEATURED, FEATURED + MORE_EXPERIMENTS);
 		margin-left: 8px;
 		color: var(--accent);
 	}
-	.featured {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 40px 26px;
-		margin-top: 70px;
+	/* A family: its repos stand side by side on one plank, the busier the taller. */
+	.family {
+		margin-top: 90px;
 	}
-	/* Each project stands on its own shelf. */
+	.family-head {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: 24px;
+		margin-bottom: 26px;
+	}
+	.family-head h2 {
+		font-family: var(--display);
+		font-weight: 400;
+		font-size: clamp(32px, 4vw, 46px);
+		line-height: 1.15;
+		margin: 6px 0 8px;
+	}
+	.family-head p {
+		margin: 0;
+		max-width: 38em;
+		color: var(--muted);
+		font-weight: 600;
+	}
+	.family-head:lang(ko) {
+		word-break: keep-all;
+	}
+	.owner span {
+		margin-left: 4px;
+	}
+	.owner:hover {
+		text-decoration: underline;
+	}
+	.family-count {
+		flex: none;
+		font-size: 13px;
+		font-weight: 800;
+		color: var(--faint);
+	}
 	.shelf {
 		display: flex;
-		flex-direction: column;
+		align-items: flex-end;
+		gap: 14px;
+		padding-inline: 14px;
+	}
+	.stand {
+		display: flex;
+		flex: 1 1 0;
+		min-width: 0;
+		min-height: calc(230px + var(--rise));
 		transition: transform 0.15s;
 	}
-	.shelf:hover {
+	.stand.lead {
+		flex-grow: 1.7;
+	}
+	.stand:hover {
 		transform: translateY(-4px);
 	}
-	.shelf :global(.project-card) {
+	.stand :global(.project-card) {
 		flex: 1;
-		margin-inline: 16px;
 		border-radius: 16px 16px 0 0;
 		box-shadow: none;
 	}
-	.shelf :global(.project-card:hover) {
+	.stand :global(.project-card:hover) {
 		transform: none;
 		box-shadow: none;
+	}
+	.stand:not(.lead) :global(.project-card) {
+		padding: 20px;
+	}
+	.stand:not(.lead) :global(h3) {
+		font-size: 20px;
+		overflow-wrap: anywhere;
+	}
+	.stand:not(.lead) :global(.tagline) {
+		font-size: 14px;
+	}
+	.stand :global(.card-top) {
+		flex-wrap: wrap;
+		gap: 4px 12px;
+	}
+	.stand :global(.card-badges) {
+		white-space: nowrap;
+	}
+	/* The rest of a family: name tags under its shelf. */
+	.rest {
+		display: flex;
+		align-items: baseline;
+		gap: 14px;
+		margin-top: 18px;
+		padding-inline: 14px;
+	}
+	.rest-label {
+		flex: none;
+		font-size: 13px;
+		font-weight: 800;
+		color: var(--faint);
+	}
+	.rest ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.rest a {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 7px;
+		padding: 5px 11px;
+		border-radius: 8px;
+		background: var(--surface);
+		box-shadow: 0 3px 0 var(--edge);
+		font-size: 14px;
+		font-weight: 800;
+		transition: transform 0.1s, box-shadow 0.1s;
+	}
+	.rest a:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 5px 0 var(--edge);
+	}
+	.rest a span {
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--faint);
 	}
 	.featured-note {
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--faint);
-		margin: 22px 0 0;
-	}
-	.experiments {
-		margin-top: 110px;
-	}
-	.experiment-list {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 16px 20px;
-	}
-	.experiment {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 20px;
-		padding: 18px 22px;
-		background: var(--surface);
-		border-radius: 12px;
-		box-shadow: 0 4px 0 var(--edge);
-		transition: transform 0.15s, box-shadow 0.15s;
-	}
-	.experiment:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 6px 0 var(--edge);
-	}
-	.experiment-arrow {
-		transition: transform 0.2s;
-	}
-	.experiment:hover .experiment-arrow {
-		transform: translate(3px, -3px);
-	}
-	.experiment-meta {
-				font-size: 13px;
-		font-weight: 800;
-		color: var(--accent);
-	}
-	.experiment h3 {
-		font-size: 19px;
-		font-weight: 800;
-		margin: 6px 0 4px;
-	}
-	.experiment p {
-		font-size: 14.5px;
-		color: var(--muted);
-		margin: 0;
-		line-height: 1.7;
-	}
-	.experiment-arrow {
-		flex: none;
-		font-size: 22px;
-		color: var(--accent);
+		margin: 50px 0 0;
 	}
 	@media (max-width: 760px) {
 		.page-head {
@@ -232,20 +304,44 @@ const experiments = ranked.slice(FEATURED, FEATURED + MORE_EXPERIMENTS);
 		.page-head .art {
 			max-width: 240px;
 		}
-		.featured {
-			grid-template-columns: 1fr;
-			gap: 30px;
+		.family {
+			margin-top: 70px;
 		}
-		.shelf :global(.project-card) {
-			margin-inline: 10px;
-		}
-		.experiment-list {
-			grid-template-columns: 1fr;
-		}
-		.section-top {
+		.family-head {
 			flex-direction: column;
 			align-items: start;
-			gap: 20px;
+			gap: 8px;
+		}
+		/* One column: busiest at the bottom, nearest the plank, and longer rather than taller. */
+		.shelf {
+			flex-direction: column-reverse;
+			align-items: stretch;
+			gap: 12px;
+			padding-inline: 8px;
+		}
+		.stand {
+			flex: none;
+			min-height: 0;
+			width: calc(74% + var(--busy) * 26%);
+		}
+		.stand:hover {
+			transform: none;
+		}
+		.stand :global(.project-card) {
+			border-radius: 14px;
+			box-shadow: 0 5px 0 var(--edge);
+		}
+		.stand :global(.project-card:hover) {
+			box-shadow: 0 5px 0 var(--edge);
+		}
+		.rest {
+			flex-direction: column;
+			gap: 8px;
+			padding-inline: 0;
+		}
+		.stand.lead :global(.project-card) {
+			border-radius: 14px 14px 0 0;
+			box-shadow: none;
 		}
 	}
 	@media (max-width: 600px) {
@@ -255,9 +351,6 @@ const experiments = ranked.slice(FEATURED, FEATURED + MORE_EXPERIMENTS);
 		}
 		.projects-subtitle br {
 			display: none;
-		}
-		.experiments {
-			margin-top: 80px;
 		}
 	}
 </style>
