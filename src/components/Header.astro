@@ -12,29 +12,48 @@ const other: Lang = lang === 'ko' ? 'en' : 'ko';
 const t = nav[lang];
 const current = unlocalize(Astro.url.pathname);
 const alternate = Astro.props.alternate ?? localize(current, other);
+const at = (href: string) => localize(href, lang);
 const links = [
-	{ label: t.home, href: '/', active: current === '/', drop: 26 },
-	{ label: t.projects, href: '/projects/', active: current.startsWith('/projects'), drop: 44 },
-	{ label: t.journal, href: '/blog/', active: current.startsWith('/blog') || current.startsWith('/papers'), drop: 18 },
-	{ label: t.comics, href: '/comics/', active: current.startsWith('/comics'), drop: 30 },
-	{ label: t.threads, href: '/threads/', active: current.startsWith('/threads'), drop: 22 },
-	{ label: t.about, href: '/about/', active: current.startsWith('/about'), drop: 36 },
-].map((link) => ({ ...link, href: localize(link.href, lang) }));
-// The character profile is on Nixchan's own site (github.com/jihoo12/nixchan).
-links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/nixchan/about/', active: false, drop: 24 });
+	{ label: t.home, href: at('/'), active: current === '/', drop: 26 },
+	{ label: t.projects, href: at('/projects/'), active: current.startsWith('/projects'), drop: 44 },
+];
+// The writing hangs from one sign: its own signs dangle beneath it, each from the one above.
+const writing = [
+	{ label: t.journal, href: at('/blog/'), active: current.startsWith('/blog') || current.startsWith('/papers') },
+	{ label: t.comics, href: at('/comics/'), active: current.startsWith('/comics') },
+	{ label: t.threads, href: at('/threads/'), active: current.startsWith('/threads') },
+];
+const writingActive = writing.some((link) => link.active);
+const after = [
+	{ label: t.about, href: at('/about/'), active: current.startsWith('/about'), drop: 36 },
+	// The character profile is on Nixchan's own site (github.com/jihoo12/nixchan).
+	{ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/nixchan/about/', active: false, drop: 24 },
+];
 ---
+<div class="snowfall" aria-hidden="true"><i></i><i></i></div>
 <header class="signs wrap">
-	<a class="sign brand" style="--drop:30px" href={localize('/', lang)} aria-label={t.homeLabel}><Image class="brand-mark" src={face} alt="" width={64} height={64} loading="eager" /><span class="brand-word">jihoo<span class="period">.</span></span></a>
+	<a class="sign brand" style="--drop:30px" href={localize('/', lang)} aria-label={t.homeLabel}><span class="snow" aria-hidden="true"></span><Image class="brand-mark" src={face} alt="" width={64} height={64} loading="eager" /><span class="brand-word">jihoo<span class="period">.</span></span></a>
 	<nav aria-label={t.main}>
 		{links.map((link) => (
-			<a class:list={['sign', { active: link.active, 'home-link': link.href === localize('/', lang) }]} style={`--drop:${link.drop}px`} href={link.href} aria-current={link.active ? 'page' : undefined}>{link.label}</a>
+			<a class:list={['sign', { active: link.active, 'home-link': link.href === localize('/', lang) }]} style={`--drop:${link.drop}px`} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
+		))}
+		<div class="group" data-group style="--drop:20px">
+			<button class:list={['sign', 'group-sign', { active: writingActive }]} type="button" aria-expanded="false" aria-controls="writing-signs"><span class="snow" aria-hidden="true"></span>{t.writing}<span class="caret" aria-hidden="true">▾</span></button>
+			<div class="dangle" id="writing-signs">
+				{writing.map((link) => (
+					<a class:list={['sign', 'sub', { active: link.active }]} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
+				))}
+			</div>
+		</div>
+		{after.map((link) => (
+			<a class:list={['sign', { active: link.active }]} style={`--drop:${link.drop}px`} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
 		))}
 	</nav>
 	<div class="right">
-		<a class="sign three-d" style="--drop:34px" href="/nixchan/experimental/" aria-label={t.threeDLabel}>{t.threeD}</a>
-		<a class="sign github" style="--drop:22px" href="https://github.com/jihoo12" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-		<a class="sign lang" style="--drop:30px" href={alternate} hreflang={other} lang={other} aria-label={t.switchLabel} data-lang={other}>{t.switchTo}</a>
-		<button class="sign clock" style="--drop:40px" type="button" data-clock aria-label={t.clock}><span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span></button>
+		<a class="sign three-d" style="--drop:34px" href="/nixchan/experimental/" aria-label={t.threeDLabel}><span class="snow" aria-hidden="true"></span>{t.threeD}</a>
+		<a class="sign github" style="--drop:22px" href="https://github.com/jihoo12" target="_blank" rel="noopener noreferrer"><span class="snow" aria-hidden="true"></span>GitHub ↗</a>
+		<a class="sign lang" style="--drop:30px" href={alternate} hreflang={other} lang={other} aria-label={t.switchLabel} data-lang={other}><span class="snow" aria-hidden="true"></span>{t.switchTo}</a>
+		<button class="sign clock" style="--drop:40px" type="button" data-clock aria-label={t.clock}><span class="snow" aria-hidden="true"></span><span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span></button>
 	</div>
 </header>
 <script>
@@ -59,6 +78,21 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 			// The choice just won't be remembered.
 		}
 		window.dispatchEvent(new Event('site-time'));
+	});
+
+	// The writing sign opens on a press (and on hover, in the styles); a press elsewhere or Escape lets it go.
+	const group = document.querySelector<HTMLElement>('[data-group]');
+	const toggle = group?.querySelector<HTMLButtonElement>('.group-sign');
+	const setOpen = (open: boolean) => toggle?.setAttribute('aria-expanded', String(open));
+	toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+	document.addEventListener('click', (e) => {
+		if (group && !group.contains(e.target as Node)) setOpen(false);
+	});
+	group?.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') {
+			setOpen(false);
+			toggle?.focus();
+		}
 	});
 </script>
 <style>
@@ -92,6 +126,47 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 	.moon { display: none; }
 	:global(:root[data-time='night']) .sun { display: none; }
 	:global(:root[data-time='night']) .moon { display: inline; }
+	/* The writing sign and the signs that dangle from it. */
+	.group { position: relative; }
+	.group-sign { --hang: var(--drop); }
+	.caret { font-size: 11px; transition: transform .2s; }
+	.dangle {
+		position: absolute; top: 100%; left: 50%; z-index: 20;
+		display: flex; flex-direction: column; align-items: center;
+		translate: -50% -6px; opacity: 0; visibility: hidden; pointer-events: none;
+		transition: translate .25s cubic-bezier(.3, 1.6, .5, 1), opacity .15s, visibility 0s .25s;
+	}
+	.sub { --hang: 12px; white-space: nowrap; }
+	.group-sign[aria-expanded='true'] + .dangle, .group:has(.sub:focus-visible) .dangle {
+		translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s;
+	}
+	.group-sign[aria-expanded='true'] .caret { transform: rotate(180deg); }
+	@media (hover: hover) and (pointer: fine) {
+		.group:hover .dangle { translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+		.group:hover .caret { transform: rotate(180deg); }
+	}
+
+	/* Winter: snow settles on every sign, and shaking one knocks a little off. */
+	.snow { display: none; }
+	:global(:root[data-season='winter']) .snow {
+		display: block; position: absolute; left: 3px; right: 3px; bottom: calc(100% - 3px); height: 8px; pointer-events: none;
+		background: var(--snow-cap) repeat-x left bottom / 40px 8px;
+		border-radius: 6px 6px 0 0;
+		filter: drop-shadow(0 1px 0 rgba(28, 26, 62, .12));
+	}
+	.snow::before, .snow::after {
+		content: ''; position: absolute; top: 2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: 0;
+		box-shadow: 5px 3px 0 -1px #fff, -3px 6px 0 -1px #fff;
+	}
+	.snow::before { left: -2px; }
+	.snow::after { right: -2px; }
+	.sign:hover > .snow::before { animation: crumb .9s ease-in forwards; }
+	.sign:hover > .snow::after { animation: crumb .9s .12s ease-in forwards; }
+	@keyframes crumb {
+		0% { opacity: 1; transform: translateY(0); }
+		100% { opacity: 0; transform: translateY(34px); }
+	}
+
 	@keyframes swing {
 		0%, 100% { transform: rotate(0); }
 		25% { transform: rotate(2.6deg); }
@@ -118,7 +193,14 @@ links.push({ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/ni
 			content: ''; position: absolute; z-index: 1; top: 0; left: -6px; right: -6px; height: 8px;
 			border-radius: 4px; background: var(--plank); box-shadow: 0 8px 14px -8px var(--shadow);
 		}
-		nav .sign { --hang: calc(var(--drop) / 2 + 8px); flex: 1 1 0; justify-content: center; min-width: 0; padding: 8px 2px; font-size: clamp(11px, 3.2vw, 13px); }
+		nav > .sign, .group-sign { --hang: calc(var(--drop) / 2 + 8px); flex: 1 1 0; justify-content: center; min-width: 0; padding: 8px 2px; font-size: clamp(11px, 3.2vw, 13px); }
+		.group { display: flex; flex: 1 1 0; min-width: 0; }
+		.caret { display: none; }
+		.sub { font-size: 13px; }
+		:global(:root[data-season='winter']) nav::after {
+			content: ''; position: absolute; z-index: 2; left: -4px; right: -4px; bottom: calc(100% - 3px); height: 7px;
+			background: var(--snow-cap) repeat-x left bottom / 40px 7px; border-radius: 6px 6px 0 0;
+		}
 	}
-	@media (prefers-reduced-motion: reduce) { .sign:hover { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .sign:hover { animation: none; } .sign:hover > .snow::before, .sign:hover > .snow::after { animation: none; } .dangle { transition: none; } }
 </style>

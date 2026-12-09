@@ -34,6 +34,9 @@
 	--display: 'Bagel Fat One', 'Noto Sans KR', sans-serif;
 	--sans: 'Nunito', 'Noto Sans KR', sans-serif;
 
+	/* A lumpy strip of snow that tiles sideways, for the tops of planks and signs. */
+	--snow-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='8' viewBox='0 0 40 8' preserveAspectRatio='none'%3E%3Cpath d='M0 8V4Q4 1.5 9 3Q14 0 20 2.5Q26 .5 31 3Q36 2 40 4V8Z' fill='white'/%3E%3C/svg%3E");
+
 	--nix-w: clamp(118px, 13vw, 160px);
 	/* Headroom she needs above whatever she sits on. */
 	--nix-above: calc(var(--nix-w) * 1.272 + 14px);
@@ -140,6 +143,26 @@ h1 { font-family: var(--display); font-weight: 400; }
 .section-top { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
 .section-top h2 { font-family: var(--display); font-weight: 400; font-size: clamp(32px, 4.1vw, 50px); line-height: 1.15; margin: 8px 0 0; }
 
+/* Winter (December to February, or ?season=winter): snow falls past the wall and settles on the planks. */
+:root[data-season='winter'] .plank { position: relative; }
+:root[data-season='winter'] .plank::before {
+	content: ''; position: absolute; left: 2px; right: 2px; bottom: calc(100% - 4px); height: 11px; pointer-events: none;
+	background: var(--snow-cap) repeat-x left bottom / 56px 11px; border-radius: 8px 8px 0 0;
+}
+.snowfall { display: none; }
+:root[data-season='winter'] .snowfall { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.snowfall i { position: absolute; inset: 0; animation: snow-near 20s linear infinite; }
+.snowfall i:first-child {
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='white'%3E%3Ccircle cx='31' cy='42' r='2.4' opacity='.9'/%3E%3Ccircle cx='128' cy='181' r='1.8' opacity='.8'/%3E%3Ccircle cx='247' cy='63' r='2.6' opacity='.85'/%3E%3Ccircle cx='366' cy='137' r='2' opacity='.9'/%3E%3Ccircle cx='82' cy='311' r='2.8' opacity='.8'/%3E%3Ccircle cx='205' cy='268' r='1.6' opacity='.9'/%3E%3Ccircle cx='319' cy='357' r='2.4' opacity='.85'/%3E%3Ccircle cx='398' cy='251' r='1.8' opacity='.8'/%3E%3Ccircle cx='163' cy='392' r='2.2' opacity='.9'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 420px 420px;
+}
+.snowfall i:last-child {
+	animation-name: snow-far; animation-duration: 34s; opacity: .6;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white'%3E%3Ccircle cx='52' cy='23' r='1.2'/%3E%3Ccircle cx='173' cy='88' r='1'/%3E%3Ccircle cx='268' cy='31' r='1.3'/%3E%3Ccircle cx='17' cy='154' r='1'/%3E%3Ccircle cx='121' cy='219' r='1.2'/%3E%3Ccircle cx='231' cy='176' r='1'/%3E%3Ccircle cx='88' cy='281' r='1.3'/%3E%3Ccircle cx='281' cy='262' r='1.1'/%3E%3C/g%3E%3C/svg%3E") 40px 0 / 300px 300px;
+}
+/* Each layer falls exactly one tile per loop, drifting a little sideways, so the loop never jumps. */
+@keyframes snow-near { from { background-position: 0 0; } to { background-position: 42px 420px; } }
+@keyframes snow-far { from { background-position: 40px 0; } to { background-position: 10px 300px; } }
+
 @media (max-width: 850px) {
 	:root { --nix-w: clamp(120px, 34vw, 150px); }
 	.wrap { width: min(100% - 42px, 620px); }
@@ -152,4 +175,5 @@ h1 { font-family: var(--display); font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; transition: none; }
 	:root[data-time='night'] body::after { animation: none; }
+	.snowfall i { animation: none; }
 }
