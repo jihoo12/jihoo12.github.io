@@ -10,8 +10,8 @@ export const PROJECT_OWNERS = [GITHUB_USER, 'jihoo-language', 'gloaming-dusk', '
 // is shown under its GitHub name.
 export const FAMILIES: Record<string, { en: { name: string; blurb: string }; ko: { name: string; blurb: string } }> = {
 	'jihoo-language': {
-		en: { name: 'Languages', blurb: 'Programming languages of my own: Jihoo and its successor, and ASL.' },
-		ko: { name: '언어', blurb: '직접 만드는 프로그래밍 언어들이에요. Jihoo와 그 후속작, 그리고 ASL.' },
+		en: { name: 'Languages', blurb: 'Programming languages of my own: Jihoo and its successor.' },
+		ko: { name: '언어', blurb: '직접 만드는 프로그래밍 언어들이에요. Jihoo와 그 후속작.' },
 	},
 	'gloaming-dusk': {
 		en: { name: 'Shady', blurb: 'Shady, a small 3D Wayland compositor, and the shells, desktops and tools built on it.' },
