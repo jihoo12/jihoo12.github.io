@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import projects from '../assets/nixchan/studio-projects.png';
+import journal from '../assets/nixchan/studio-journal.png';
+import comics from '../assets/nixchan/studio-comics.png';
+import threads from '../assets/nixchan/studio-threads.png';
+
+const rooms = { projects, journal, comics, threads };
+interface Props {
+  room: keyof typeof rooms;
+  title: string;
+  subtitle: string;
+}
+const { room, title, subtitle } = Astro.props;
+---
+<header class:list={['banner', room]}>
+  <Image src={rooms[room]} alt="" widths={[640, 1000, 1600]} sizes="(max-width:850px) 100vw, (max-width:1220px) 69vw, 800px" quality={84} loading="eager" fetchpriority="high" />
+  <div class="intro">
+    <h1>{title}<span class="period">.</span>
+      <svg viewBox="0 0 62 58" aria-hidden="true"><path d="M21 0Q24 21 42 24Q24 27 21 48Q18 27 0 24Q18 21 21 0M50 29Q51 41 62 43Q51 45 50 57Q48 45 38 43Q48 41 50 29"/></svg>
+    </h1>
+    <p>{subtitle}</p>
+    {Astro.slots.has('default') && <div class="actions"><slot /></div>}
+  </div>
+</header>
+<style>
+  .projects { --paper: #dff3ed; --shade: #1f3844; }
+  .journal { --paper: #ffeadc; --shade: #39293e; }
+  .comics { --paper: #ffe3ed; --shade: #40273e; }
+  .threads { --paper: #e6e1ff; --shade: #272347; }
+  .banner {
+    position: relative; isolation: isolate; display: flex; align-items: center;
+    min-height: clamp(245px,25vw,310px); background: var(--paper); overflow: hidden;
+    border-radius: 30px; box-shadow: var(--studio-shadow);
+  }
+  .banner img {
+    position: absolute; right: 0; top: 0; width: 70%; height: 100%; object-fit: cover;
+    object-position: 62% center; z-index: -1; mask-image: linear-gradient(90deg,transparent,#000 32%);
+  }
+  :global([data-time=night]) .banner { background: var(--shade); }
+  :global([data-time=night]) img { filter: brightness(.76) saturate(.88); }
+  .intro { margin-left: 5%; width: 37%; padding: 30px 0; }
+  h1 { font-size: clamp(48px,5.1vw,66px); line-height: 1.16; position: relative; width: fit-content; padding-right: .6em; margin: 0; color: var(--letter); }
+  h1 svg { width: .52em; position: absolute; right: .07em; top: -.04em; fill: #ffbf3e; transform: rotate(12deg); }
+  p { color: var(--muted); font-weight: 600; font-size: clamp(15px,1.45vw,17px); margin: 14px 0 0; line-height: 1.65; max-width: 36ch; text-wrap: pretty; }
+  .actions { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions :global(a) { display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; background: var(--surface); font-size: 14px; font-weight: 800; border-radius: 12px; box-shadow: 0 3px 0 #71699830; }
+  .actions :global(a:first-child) { color: var(--btn-ink); background: var(--btn-bg); }
+  .actions :global(a:hover) { text-decoration: underline; text-underline-offset: 4px; }
+  @media(max-width: 1050px) {
+    .actions :global(a) { padding: 9px 11px; }
+    .intro { margin-left: 4%; }
+    .banner img { width: 67%; }
+  }
+  @media(max-width: 850px) {
+    .banner { display: block; border-radius: 22px; }
+    .banner img { position: static; display: block; width: 100%; height: auto; aspect-ratio: 2.25; mask-image: linear-gradient(0deg,transparent,#000 18%); }
+    .intro { position: relative; margin: -10px 0 0; padding: 0 22px 24px; width: auto; }
+    h1 { font-size: clamp(36px, 8vw, 46px); }
+    p { max-width: none; font-size: 15px; margin-top: 8px; }
+    .actions { margin-top: 14px; gap: 8px; }
+    .actions :global(a) { font-size: 13px; }
+  }
+</style>

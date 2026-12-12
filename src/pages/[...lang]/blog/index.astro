@@ -5,8 +5,10 @@ import Header from '../../../components/Header.astro';
 import Footer from '../../../components/Footer.astro';
 import { getCollection } from 'astro:content';
 import { publishedPapers } from '../../../lib/papers';
-import headerArt from '../../../assets/nixchan/nixchan-rainy-coding-01.png';
-import fallbackArt from '../../../assets/nixchan/nixchan-night-coffee-01.png';
+import StudioBanner from '../../../components/StudioBanner.astro';
+import ArchiveFilter from '../../../components/ArchiveFilter.astro';
+import Icon from '../../../components/Icon.astro';
+import fallbackArt from '../../../assets/nixchan/nixchan-whiteboard-01.png';
 import emptyArt from '../../../assets/nixchan/nixchan-penguin-nap-01.png';
 
 import { dateLabel as dateFormat, langPaths, localize, ogLocale, pairAlternates, routeLang } from '../../../i18n';
@@ -16,14 +18,14 @@ const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
 const t = ko
   ? {
-      title: '저널 — Jihoo', description: '코드와 호기심, 그리고 일상에 대한 기록.', eyebrow: '생각과 기록', h1: '저널',
-      subtitle: '생각하고, 발견하고, 배워 가는 것들을 적어 둬요.', art: '비 오는 밤 창가에서 코딩하는 닉스쨩',
+      title: '저널 — Jihoo', description: '코드와 호기심, 그리고 일상에 대한 기록.', h1: '저널',
+      subtitle: '생각하고, 발견하고, 배워 가는 것들을 적어 둬요.',
       latest: '최신', read: '글 읽기', english: '영어', englishTitle: '아직 한국어 번역이 없어서 영어 원문으로 연결돼요',
       emptyArt: '펭귄과 함께 낮잠 자는 닉스쨩', empty: '아직 조용하네요.', emptySub: '첫 글을 쓰는 중이에요. 곧 만나요!', home: '홈으로 돌아가기 →',
     }
   : {
-      title: 'Journal — Jihoo', description: 'Notes on code, curiosity, and everyday life.', eyebrow: 'THOUGHTS & NOTES', h1: 'The journal',
-      subtitle: "Thoughts, discoveries, and the things I'm learning along the way.", art: 'Nixchan coding by a rainy window at night',
+      title: 'Journal — Jihoo', description: 'Notes on code, curiosity, and everyday life.', h1: 'Journal',
+      subtitle: "Thoughts, discoveries, and the things I'm learning along the way.",
       latest: 'Latest', read: 'Read the note', english: '', englishTitle: '',
       emptyArt: 'Nixchan napping with a penguin', empty: "It's a little quiet here.", emptySub: "I'm working on my first note. See you soon!", home: 'Back to home →',
     };
@@ -47,34 +49,35 @@ const paperDate = dateFormat('en');
   <head><BaseHead title={t.title} description={t.description} locale={ogLocale(lang)} alternates={pairAlternates('/blog/')} /></head>
   <body>
     <Header />
-    <main class="wrap journal-main">
-      <div class="page-head">
-        <div>
-          <span class="eyebrow">{t.eyebrow}</span>
-          <h1>{t.h1}<span class="period">.</span></h1>
-          <p class="journal-subtitle">{t.subtitle}</p>
-        </div>
-        <div class="art"><Image src={headerArt} alt={t.art} width={600} loading="eager" /></div>
-      </div>
+    <main class="wrap studio-page">
+      <StudioBanner room="journal" title={t.h1} subtitle={t.subtitle}>
+        {papers.length > 0 && <a href="#papers"><Icon name="book" size={17} />{ko ? '논문 초안' : 'Paper drafts'} ↓</a>}
+        <a href="/rss.xml">RSS ↗</a>
+      </StudioBanner>
       {posts.length > 0 ? (
-        <div class="prints">
-          {posts.map((post, i) => (
-            <a class:list={['print', { latest: i === 0 }]} href={post.href}>
-              <Image class="print-art" src={post.data.heroImage ?? fallbackArt} alt="" width={i === 0 ? 720 : 480} height={i === 0 ? 720 : 480} loading={i < 3 ? 'eager' : 'lazy'} />
-              <div class="print-body">
-                <span class="print-meta">
-                  {i === 0 && <span class="print-new">{t.latest}</span>}
-                  <time datetime={post.data.pubDate.toISOString()}>{dateLabel.format(post.data.pubDate)}</time>
-                  {!ko && post.hasKo && <span class="print-lang" lang="ko" title="한국어 번역이 있어요">한국어</span>}
-                  {ko && post.lang === 'en' && <span class="print-lang" title={t.englishTitle}>{t.english}</span>}
-                </span>
-                <h2 lang={post.lang}>{post.data.title}</h2>
-                <p lang={post.lang}>{post.data.description}</p>
-                {i === 0 && <span class="text-link">{t.read} <span aria-hidden="true">→</span></span>}
-              </div>
-            </a>
-          ))}
-        </div>
+        <>
+          <ArchiveFilter label={ko ? '제목과 요약 검색' : 'Search titles and summaries'}
+            options={[{id:'ko', label: ko ? '한국어로 읽기' : 'Korean available'}, {id:'en', label: ko ? '영어 원문만' : 'English only'}]} />
+          <div class="prints">
+            {posts.map((post, i) => (
+              <a class:list={['print', { latest: i === 0 }]} href={post.href} data-key={post.hasKo ? 'ko' : 'en'}
+                data-entry={post.data.title + ' ' + post.data.description}>
+                <Image class="print-art" src={post.data.heroImage ?? fallbackArt} alt="" width={i === 0 ? 800 : 320} loading={i < 3 ? 'eager' : 'lazy'} />
+                <div class="print-body">
+                  <span class="print-meta">
+                    {i === 0 && <span class="print-new">{t.latest}</span>}
+                    <time datetime={post.data.pubDate.toISOString()}>{dateLabel.format(post.data.pubDate)}</time>
+                    {!ko && post.hasKo && <span class="print-lang" lang="ko" title="한국어 번역이 있어요">한국어</span>}
+                    {ko && post.lang === 'en' && <span class="print-lang" title={t.englishTitle}>{t.english}</span>}
+                  </span>
+                  <h2 lang={post.lang}>{post.data.title}</h2>
+                  <p lang={post.lang}>{post.data.description}</p>
+                  {i === 0 && <span class="text-link">{t.read} <span aria-hidden="true">→</span></span>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </>
       ) : (
         <div class="journal-empty">
           <Image src={emptyArt} alt={t.emptyArt} width={320} />
@@ -84,11 +87,10 @@ const paperDate = dateFormat('en');
         </div>
       )}
       {papers.length > 0 && (
-        <section class="papers" id="papers" aria-labelledby="papers-title" lang="en">
+        <section class="papers" id="papers" aria-labelledby="papers-title">
           <div class="papers-head">
-            <span class="eyebrow">EXPERIMENTS IN A LAB COAT</span>
-            <h2 id="papers-title">Paper drafts<span class="period">.</span></h2>
-            <p>Ideas written up the way a paper would be, mostly by an AI. They haven't been peer reviewed, so read them as sketches, not results.</p>
+            <h2 class="collection-heading" id="papers-title"><Icon name="book" size={26} />{ko ? '논문 초안' : 'Paper drafts'}</h2>
+            <p>{ko ? 'AI와 함께 작성한 실험적인 초안이에요. 동료 심사를 거치지 않았으며, 내용과 참고문헌에 오류가 있을 수 있어요.' : 'Exploratory drafts written mostly with AI. They haven’t been peer reviewed and may contain errors in the text or references.'}</p>
           </div>
           <ol class="sheets">
             {papers.map((paper) => (
@@ -112,103 +114,56 @@ const paperDate = dateFormat('en');
   </body>
 </html>
 <style>
-  .journal-main { min-height: 72vh; padding-top: 80px; padding-bottom: 130px; }
-  .page-head { display: grid; grid-template-columns: 1fr 300px; gap: 60px; align-items: center; }
-  .journal-main h1 { font-size: clamp(48px, 6vw, 70px); line-height: 1.15; margin: 25px 0 16px; }
-  .journal-subtitle { margin: 0; color: var(--muted); font-size: 17px; font-weight: 600; line-height: 1.7; }
-
-  /* Every note is a print taped to the wall, each a little crooked until you reach for it. */
-  .prints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 30px; margin-top: 84px; }
-  .print {
-    position: relative; display: flex; flex-direction: column; gap: 16px;
-    padding: 12px 12px 20px; background: var(--surface); border-radius: 5px;
-    box-shadow: 0 18px 30px -14px var(--shadow);
-    transform: rotate(var(--tilt, 0deg));
-    transition: transform .22s cubic-bezier(.3, 1.5, .5, 1), box-shadow .22s;
+  .prints { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-top: 26px; }
+  .print, .sheet {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--studio-shadow);
+    transition: border-color .18s, transform .18s;
   }
-  .print:nth-child(4n + 1) { --tilt: -1.1deg; }
-  .print:nth-child(4n + 2) { --tilt: .9deg; }
-  .print:nth-child(4n + 3) { --tilt: -.5deg; }
-  .print:nth-child(4n + 4) { --tilt: 1.3deg; }
-  .print::before {
-    content: ''; position: absolute; z-index: 1; top: -11px; left: 50%; width: 84px; height: 24px; margin-left: -42px;
-    background: color-mix(in srgb, var(--star) 72%, transparent); transform: rotate(-3deg);
+  .print { display: grid; grid-template-columns: 27% 1fr; padding: 16px; align-items: center; gap: 20px; }
+  .print:hover, .sheet:hover { border-color: var(--accent); }
+  .print-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 13px; }
+  .print-meta, .sheet-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--accent); font-size: 13px; font-weight: 800; }
+  .print-lang, .print-new, .sheet-draft { font-size: 12px; background: var(--accent-soft); border-radius: 9px; padding: 2px 9px; }
+  .print-new, .sheet-draft { background: var(--star); color: #292747; }
+  .print h2, .sheet h3 { font-size: 20px; line-height: 1.35; font-weight: 900; letter-spacing: -.025em; margin: 6px 0; }
+  p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  .print p, .sheet p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .print.latest { grid-column: 1/-1; grid-template-columns: 34% 1fr; padding: 18px; gap: 4%; }
+  .latest .print-art { aspect-ratio: 1.6; object-position: center 36%; }
+  .latest .print-body { padding: 12px 5% 12px 0; }
+  .latest h2 { font-size: clamp(24px,2.4vw,31px); line-height: 1.25; margin: 12px 0; }
+  .latest p { -webkit-line-clamp: 3; font-size: 16px; }
+  .latest .text-link { margin-top: 16px; }
+  .journal-empty { text-align: center; padding-block: 42px; }
+  .journal-empty img { border-radius: 20px; width: 180px; }
+  .papers { margin-top: 64px; scroll-margin-top: 30px; }
+  .papers-head p { margin: 14px 0 22px; max-width: 70ch; }
+  .sheets { display: grid; list-style: none; padding: 0; gap: 16px; }
+  .sheet { display: block; padding: 24px 28px; border-left: 6px solid var(--sky); border-radius: 6px 18px 18px 6px; }
+  @media(max-width:1050px) {
+    .print { padding: 13px; gap: 14px; }
+    .print h2 { font-size: 18px; }
+    .latest h2 { font-size: 25px; }
   }
-  .print:nth-child(even)::before { left: 32%; transform: rotate(2.5deg); }
-  .print:hover, .print:focus-visible { transform: rotate(0) translateY(-6px); box-shadow: 0 28px 36px -16px var(--shadow); }
-  .print-art { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
-  .journal-main:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
-  .print-body { display: flex; flex-direction: column; align-items: flex-start; padding: 0 8px; }
-  .print-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--accent); font-size: 13px; font-weight: 800; }
-  .print-lang { font-size: 11px; background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
-  .print-new { background: var(--star); color: #1c1a3e; border-radius: 999px; padding: 2px 10px; font-weight: 900; }
-  .print h2 { margin: 6px 0 8px; font-size: 20px; font-weight: 900; line-height: 1.28; text-wrap: balance; }
-  .print p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-
-  /* The newest note is the big print. */
-  .print.latest { grid-column: span 2; flex-direction: row; align-items: center; gap: 28px; padding: 14px 28px 14px 14px; --tilt: -.6deg; }
-  .latest .print-art { width: 46%; flex: none; }
-  .latest .print-body { padding: 0; }
-  .latest h2 { margin: 12px 0; font-family: var(--display); font-weight: 400; font-size: clamp(26px, 2.5vw, 33px); line-height: 1.15; }
-  .latest p { font-size: 16px; line-height: 1.6; -webkit-line-clamp: 4; line-clamp: 4; }
-  .latest .text-link { margin-top: 18px; }
-  .print:hover .text-link { gap: 18px; }
-
-  .journal-empty { margin-top: 70px; padding: 50px 25px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; background: var(--bg-tint); }
-  .journal-empty img { width: 160px; border-radius: 16px; }
-  .journal-empty h2 { font-size: 21px; margin: 12px 0; }
-  .journal-empty p { font-size: 14px; color: var(--muted); margin-bottom: 25px; }
-
-  /* Papers are typed sheets in a stack, plainer than the prints: they're drafts, not keepsakes. */
-  .papers { margin-top: 120px; scroll-margin-top: 30px; }
-  .papers-head { max-width: 640px; }
-  .papers-head h2 { font-family: var(--display); font-weight: 400; font-size: clamp(32px, 4.1vw, 46px); line-height: 1.15; margin: 8px 0 12px; }
-  .papers-head p { margin: 0; color: var(--muted); font-size: 16px; font-weight: 600; line-height: 1.7; }
-  .sheets { list-style: none; display: grid; gap: 16px; margin: 40px 0 0; padding: 0; }
-  .sheet {
-    display: block; padding: 22px 26px 22px 30px; background: var(--surface); border-radius: 4px;
-    box-shadow: 0 5px 0 var(--edge); border-left: 6px solid var(--sky);
-    transition: transform .15s, box-shadow .15s;
+  @media(max-width:850px) {
+    .prints { grid-template-columns: 1fr; gap: 14px; }
+    .print.latest { display: block; padding: 12px; }
+    .latest .print-body { padding: 18px 10px 10px; }
+    .latest .print-art { aspect-ratio: 2; }
+    .print { grid-template-columns: 23% 1fr; }
+    .print p, .sheet p { font-size: 14px; }
+    .latest p { font-size: 15px; }
+    .sheet { padding: 18px; }
   }
-  .sheet:hover, .sheet:focus-visible { transform: translateX(6px); box-shadow: 0 5px 0 var(--edge), -6px 0 0 var(--star); }
-  .sheet:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
-  .sheet-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; font-weight: 800; }
-  .sheet-draft { background: var(--star); color: #1c1a3e; border-radius: 999px; padding: 1px 9px; font-weight: 900; }
-  .sheet h3 { margin: 6px 0 8px; font-size: 21px; font-weight: 900; line-height: 1.3; text-wrap: balance; }
-  .sheet p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-
-  @media (max-width: 980px) {
-    .prints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 760px) {
-    .page-head { grid-template-columns: 1fr; gap: 36px; }
-    .page-head .art { max-width: 240px; }
-  }
-  /* On phones the big print stays a print; the rest become slim cards so the list scans quickly. */
-  @media (max-width: 600px) {
-    .journal-main { padding-top: 56px; padding-bottom: 95px; }
-    .prints { grid-template-columns: 1fr; gap: 14px; margin-top: 60px; }
-    .print { flex-direction: row; align-items: flex-start; gap: 14px; padding: 12px; --tilt: 0deg !important; border-radius: 12px; box-shadow: 0 5px 0 var(--edge); }
-    .print::before { display: none; }
-    .print:hover, .print:focus-visible { transform: none; box-shadow: 0 5px 0 var(--edge); }
-    .print-art { width: 72px; flex: none; border-radius: 8px; }
-    .print-body { padding: 0; min-width: 0; }
-    .print h2 { font-size: 17px; margin: 4px 0 5px; }
-    .print p { font-size: 14px; -webkit-line-clamp: 2; line-clamp: 2; }
-    .print.latest { grid-column: auto; flex-direction: column; align-items: stretch; gap: 16px; padding: 10px 10px 20px; margin-bottom: 18px; --tilt: -.8deg !important; border-radius: 5px; box-shadow: 0 18px 30px -14px var(--shadow); }
-    .print.latest::before { display: block; }
-    .latest .print-art { width: 100%; border-radius: 2px; }
-    .latest .print-body { padding: 0 8px; }
-    .latest h2 { font-size: 26px; margin: 10px 0; }
-    .latest p { font-size: 15px; -webkit-line-clamp: 3; line-clamp: 3; }
-    .papers { margin-top: 80px; }
-    .sheet { padding: 16px 16px 16px 18px; }
+  @media(max-width:500px) {
+    .print { gap: 12px; }
+    .print h2 { font-size: 16px; }
+    .latest h2 { font-size: 22px; }
+    .print:not(.latest) p { display: none; }
+    .print-meta { font-size: 12px; }
     .sheet h3 { font-size: 18px; }
-    .sheet p { font-size: 14px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .print { transition: none; }
-    .print:hover, .print:focus-visible { transform: rotate(var(--tilt, 0deg)); }
-    .sheet { transition: none; }
+  @media(prefers-reduced-motion:no-preference) {
+    .print:hover, .sheet:hover { transform: translateY(-3px); }
   }
 </style>

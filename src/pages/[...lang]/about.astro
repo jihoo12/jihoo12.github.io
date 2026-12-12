@@ -3,11 +3,107 @@ import { Image } from 'astro:assets';
 import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
+import Icon from '../../components/Icon.astro';
 import hugArt from '../../assets/nixchan/nixchan-penguin-hug-01.png';
-import { langPaths, localize, ogLocale, pairAlternates, routeLang } from '../../i18n';
+import { PROFILES } from '../../consts';
+import { langPaths, localize, nav, ogLocale, pairAlternates, routeLang } from '../../i18n';
 
 export const getStaticPaths = langPaths;
 const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
+const labels = nav[lang];
+const routes = [
+  { path: '/projects/', label: labels.projects, icon: 'folder', text: ko ? '프로그래밍 언어부터 작은 도구까지' : 'Languages, libraries and small tools' },
+  { path: '/blog/', label: labels.journal, icon: 'book', text: ko ? '만들면서 배운 것과 실험한 이야기' : 'Experiments and lessons from building' },
+  { path: '/comics/', label: labels.comics, icon: 'comic', text: ko ? '닉스쨩과 요이의 개발 이야기' : 'Coding stories with Nixchan and Yoi' },
+  { path: '/threads/', label: labels.threads, icon: 'pen', text: ko ? '작업 중에 남기는 짧은 메모' : 'Quick notes from my desk' },
+] as const;
 ---
-<!doctype html><html lang={lang}><head><BaseHead title={ko ? '소개 — Jihoo' : 'About — Jihoo'} description={ko ? 'Jihoo에 대해 조금 더.' : 'A little more about Jihoo.'} locale={ogLocale(lang)} alternates={pairAlternates('/about/')} /></head><body><Header/><main class="wrap about-main"><span class="eyebrow">{ko ? '반가워요' : 'NICE TO MEET YOU'}</span><div class="about-layout"><div>{ko ? <><h1>안녕하세요,<br/>Jihoo예요<span class="period">.</span></h1><p>새로운 걸 배우고, 떠오른 생각을 실제로 만들어 보는 걸 좋아해요. 여기는 코딩하면서, 이것저것 실험하면서, 그리고 하루하루 지내면서 알게 된 것들을 모아 두는 곳이에요.</p><p>완벽함보다는 꾸준한 걸음을, 복잡함보다는 명료함을 믿어요.</p></> : <><h1>Hello,<br/>I'm Jihoo<span class="period">.</span></h1><p>I love learning new things and turning ideas into something real. This is where I collect lessons from coding, creative experiments, and everyday discoveries.</p><p>I believe in steady progress over perfection, and clarity over complexity.</p></>}<div class="about-actions"><a class="button primary" href="https://github.com/jihoo12" target="_blank" rel="noopener noreferrer">{ko ? 'GitHub에서 만나요 ↗' : 'Find me on GitHub ↗'}</a><a class="button secondary" href={ko ? '/nixchan/ko/' : '/nixchan/'}>{ko ? '닉스쨩은 누구예요? →' : 'Who is Nixchan? →'}</a></div></div><div class="art"><Image src={hugArt} alt={ko ? '펭귄을 꼭 껴안고 웃는 닉스쨩' : 'Nixchan happily hugging a penguin'} width={600} loading="eager" /><span class="tag">{ko ? '안녕' : 'HI THERE'} <span aria-hidden="true">♡</span></span></div></div></main><Footer/></body></html><style>.about-main{padding-top:100px;padding-bottom:140px;min-height:75vh}.about-layout{display:grid;grid-template-columns:1fr .8fr;align-items:center;gap:100px;margin-top:24px}.about-main:lang(ko){word-break:keep-all;overflow-wrap:break-word}.about-layout h1{font-size:clamp(43px,6vw,70px);line-height:1.15;margin:0 0 30px}.about-layout p{font-size:16px;color:var(--muted);line-height:1.9;margin:0 0 17px}.about-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px}@media(max-width:760px){.about-main{padding-top:70px;padding-bottom:90px}.about-layout{grid-template-columns:1fr;gap:45px}.about-layout .art{max-width:420px}}</style>
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <BaseHead title={labels.about + ' — Jihoo'} description={ko ? '지후와 작업실을 소개합니다.' : 'A little more about Jihoo and the studio.'}
+      locale={ogLocale(lang)} alternates={pairAlternates('/about/')} />
+  </head>
+  <body>
+    <Header />
+    <main class="wrap studio-page">
+      <section class="letter">
+        <div class="intro">
+          <h1>{ko ? '안녕하세요,' : 'Hello,'}<br />{ko ? '지후입니다' : 'I’m Jihoo'}<span class="period">.</span></h1>
+          {ko ? (
+            <>
+              <p>새로운 걸 배우고, 떠오른 생각을 실제로 만들어 보는 걸 좋아해요. 여기는 코딩하면서, 이것저것 실험하면서, 그리고 하루하루 지내면서 알게 된 것들을 모아 두는 곳이에요.</p>
+              <p>완벽함보다는 꾸준한 걸음을, 복잡함보다는 명료함을 믿어요.</p>
+            </>
+          ) : (
+            <>
+              <p>I love learning new things and turning ideas into something real. This is where I collect lessons from coding, creative experiments, and everyday discoveries.</p>
+              <p>I believe in steady progress over perfection, and clarity over complexity.</p>
+            </>
+          )}
+          <div class="actions">
+            <a href={PROFILES.github}>GitHub ↗</a>
+            <a href={new URL(ko ? '/nixchan/ko/about/' : '/nixchan/about/', Astro.site)}>{ko ? '닉스쨩은 누구예요?' : 'Who is Nixchan?'} ↗</a>
+          </div>
+        </div>
+        <figure class="art">
+          <Image src={hugArt} alt={ko ? '펭귄을 꼭 껴안고 웃는 닉스쨩' : 'Nixchan happily hugging a penguin'} width={540} loading="eager" />
+          <figcaption>{ko ? '닉스쨩과 펭귄' : 'Nixchan & Penguin'} <span aria-hidden="true">♡</span></figcaption>
+        </figure>
+      </section>
+      <h2 class="collection-heading" id="tour">{ko ? '작업실 둘러보기' : 'Explore my studio'}</h2>
+      <nav aria-labelledby="tour">
+        {routes.map(({path, label, icon, text}) => (
+          <a href={localize(path, lang)}>
+            <strong><Icon name={icon} size={22} />{label}<Icon name="arrow" size={18}/></strong>
+            <span>{text}</span>
+          </a>
+        ))}
+      </nav>
+    </main>
+    <Footer />
+  </body>
+</html>
+<style>
+  .letter {
+    display: grid; grid-template-columns: minmax(0,1fr) 36%; align-items: center; gap: 9%;
+    padding: 6% 8%; background: linear-gradient(112deg, var(--surface) 50%,var(--accent-soft));
+    border: 1px solid var(--line); border-radius: 30px; box-shadow: var(--studio-shadow);
+  }
+  h1 { margin: 0 0 22px; font-size: clamp(45px,5vw,64px); line-height: 1.13; }
+  p { margin: 12px 0; color: var(--muted); font-size: 17px; font-weight: 600; line-height: 1.8; }
+  figure { margin: 0; transform: rotate(4deg); background: white; color: #292747; box-shadow: 0 12px 28px -8px var(--shadow); }
+  figure img { box-shadow: none; }
+  figcaption { font-family: var(--display); text-align: center; font-size: 21px; padding: 2px 0 14px; }
+  figcaption span { color: #bd4681; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .actions a { padding: 12px 18px; background: var(--accent-soft); border-radius: 12px; font-size: 15px; font-weight: 800; }
+  .actions a:first-child { background: var(--btn-bg); color: var(--btn-ink); }
+  .actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .collection-heading { margin: 44px 0 22px; }
+  nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
+  nav a { padding: 22px; border-radius: 18px; box-shadow: var(--studio-shadow); background: var(--surface); border: 1px solid var(--line); }
+  nav a:hover { border-color: var(--accent); }
+  strong { display: flex; gap: 10px; align-items: center; font-size: 19px; font-weight: 900; }
+  strong :global(svg:last-child) { margin-left: auto; color: var(--accent); }
+  nav span { display: block; font-size: 15px; line-height: 1.5; color: var(--muted); margin-top: 8px; }
+  @media(max-width:980px) {
+    .letter { padding: 6%; gap: 6%; }
+    nav { grid-template-columns: 1fr 1fr; }
+  }
+  @media(max-width:850px) {
+    .letter { display: block; border-radius: 22px; padding: 32px 24px; }
+    figure { width: min(70%,250px); margin: 44px auto 10px; }
+    figcaption { font-size: 17px; }
+    p { font-size: 16px; }
+    .actions a { font-size: 14px; padding: 11px 13px; }
+    nav { gap: 12px; }
+    nav a { padding: 16px; }
+  }
+  @media(max-width:480px) {
+    h1 { font-size: 37px; }
+    nav { grid-template-columns: 1fr; }
+    .actions a { padding: 10px; font-size: 13px; }
+  }
+</style>

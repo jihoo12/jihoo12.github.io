@@ -4,7 +4,8 @@ import BaseHead from '../../../components/BaseHead.astro';
 import Header from '../../../components/Header.astro';
 import Footer from '../../../components/Footer.astro';
 import { comicSlug, publishedComics } from '../../../lib/comics';
-import headerArt from '../../../assets/nixchan/nixchan-whiteboard-01.png';
+import StudioBanner from '../../../components/StudioBanner.astro';
+import Icon from '../../../components/Icon.astro';
 import emptyArt from '../../../assets/nixchan/nixchan-sleepy-desk-01.png';
 
 import { dateLabel as dateFormat, langPaths, localize, ogLocale, pairAlternates, routeLang } from '../../../i18n';
@@ -14,18 +15,19 @@ const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
 const t = ko
   ? {
-      title: '만화 — Jihoo', description: '코드와 호기심, 그리고 일상에 대한 짧은 만화.', eyebrow: '컷과 낙서', h1: '만화',
-      subtitle: '코드와 버그, 그리고 일상에 대한 작은 이야기를 몇 컷씩 그려요.', art: '화이트보드에 스케치하는 닉스쨩',
+      title: '만화 — Jihoo', description: '코드와 호기심, 그리고 일상에 대한 짧은 만화.', h1: '만화',
+      subtitle: '코드와 버그, 그리고 일상에 대한 작은 이야기를 몇 컷씩 그려요.',
       draft: '초안', pages: (n: number) => `${n}쪽`,
       emptyArt: '책상에서 꾸벅꾸벅 조는 닉스쨩', empty: '첫 만화는 아직 그리는 중이에요.', emptySub: '곧 다시 들러 주세요!', journal: '그동안 저널 읽기 →',
     }
   : {
-      title: 'Comics — Jihoo', description: 'Little comics about code, curiosity, and everyday life.', eyebrow: 'PANELS & DOODLES', h1: 'Comics',
-      subtitle: 'Little stories about code, bugs, and everyday life, a few panels at a time.', art: 'Nixchan sketching on a whiteboard',
+      title: 'Comics — Jihoo', description: 'Little comics about code, curiosity, and everyday life.', h1: 'Comics',
+      subtitle: 'Little stories about code, bugs, and everyday life, a few panels at a time.',
       draft: 'Draft', pages: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`,
       emptyArt: 'Nixchan dozing at her desk', empty: 'The first comic is still on the drawing board.', emptySub: 'Check back soon!', journal: 'Read the journal meanwhile →',
     };
 const comics = await publishedComics();
+const issue = (id: string) => localize(`/comics/${comicSlug(id)}/`, lang);
 const dateLabel = dateFormat(lang);
 ---
 <!doctype html>
@@ -33,33 +35,33 @@ const dateLabel = dateFormat(lang);
   <head><BaseHead title={t.title} description={t.description} locale={ogLocale(lang)} alternates={pairAlternates('/comics/')} /></head>
   <body>
     <Header />
-    <main class="wrap comics-main">
-      <div class="page-head">
-        <div>
-          <span class="eyebrow">{t.eyebrow}</span>
-          <h1>{t.h1}<span class="period">.</span></h1>
-          <p class="comics-subtitle">{t.subtitle}</p>
-        </div>
-        <div class="art"><Image src={headerArt} alt={t.art} width={600} loading="eager" /></div>
-      </div>
+    <main class="wrap studio-page">
+      <StudioBanner room="comics" title={t.h1} subtitle={t.subtitle}>
+        {comics.length > 0 && <a href={issue(comics[0].id)}><Icon name="comic" size={17} />{ko ? '최신 화 보기' : 'Latest episode'}</a>}
+        {comics.length > 1 && <a href={issue(comics[comics.length - 1].id)}>{ko ? '첫 화부터' : 'Start at #1'} →</a>}
+      </StudioBanner>
       {comics.length > 0 ? (
+        <>
+        <h2 class="collection-heading"><Icon name="comic" size={26} />{ko ? '모든 만화' : 'All episodes'} <span class="count">{comics.length}</span></h2>
         <div class="strips">
           {comics.map((comic, i) => (
-            <a class="strip" href={localize(`/comics/${comicSlug(comic.id)}/`, lang)}>
-              <Image class="strip-art" src={comic.data.cover ?? comic.data.pages[0].src} alt="" width={560} height={700} fit="cover" position="top" loading={i < 3 ? 'eager' : 'lazy'} />
+            <a class="strip" href={issue(comic.id)}>
+              <Image class="strip-art" src={comic.data.cover ?? comic.data.pages[0].src} alt="" width={i === 0 ? 900 : 560} loading={i === 0 ? 'eager' : 'lazy'} />
               <div class="strip-body">
-                <span class="strip-meta">
-                  {comic.data.draft && <span class="strip-draft">{t.draft}</span>}
+                <div class="strip-meta">
                   <span class="strip-no">#{comics.length - i}</span>
+                  {comic.data.draft && <span>{t.draft}</span>}
                   <time datetime={comic.data.pubDate.toISOString()}>{dateLabel.format(comic.data.pubDate)}</time>
-                  <span class="strip-count">· {t.pages(comic.data.pages.length)}</span>
-                </span>
-                <h2 lang={comic.data.lang}>{comic.data.title}</h2>
+                  <span>· {t.pages(comic.data.pages.length)}</span>
+                </div>
+                <h3 lang={comic.data.lang}>{comic.data.title}</h3>
                 <p lang={comic.data.lang}>{comic.data.description}</p>
+                {i === 0 && <span class="text-link">{ko ? '만화 읽기' : 'Read comic'} <Icon name="arrow" size={18} /></span>}
               </div>
             </a>
           ))}
         </div>
+        </>
       ) : (
         <div class="comics-empty">
           <Image src={emptyArt} alt={t.emptyArt} width={320} />
@@ -73,59 +75,52 @@ const dateLabel = dateFormat(lang);
   </body>
 </html>
 <style>
-  .comics-main { min-height: 72vh; padding-top: 80px; padding-bottom: 130px; }
-  .page-head { display: grid; grid-template-columns: 1fr 300px; gap: 60px; align-items: center; }
-  .comics-main h1 { font-size: clamp(48px, 6vw, 70px); line-height: 1.15; margin: 25px 0 16px; }
-  .comics-subtitle { margin: 0; color: var(--muted); font-size: 17px; font-weight: 600; line-height: 1.7; }
-
-  /* Each comic is pinned up by its cover, tall like a page torn out of a sketchbook. */
-  .strips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 30px; margin-top: 84px; }
-  .strip {
-    position: relative; display: flex; flex-direction: column; gap: 14px;
-    padding: 12px 12px 20px; background: var(--surface); border-radius: 5px;
-    box-shadow: 0 18px 30px -14px var(--shadow);
-    transform: rotate(var(--tilt, 0deg));
-    transition: transform .22s cubic-bezier(.3, 1.5, .5, 1), box-shadow .22s;
-  }
-  .strip:nth-child(3n + 1) { --tilt: -.9deg; }
-  .strip:nth-child(3n + 2) { --tilt: .7deg; }
-  .strip:nth-child(3n + 3) { --tilt: -.4deg; }
-  /* A pushpin instead of tape, so comics and notes read as different things on the same wall. */
+  .collection-heading { margin: 40px 0 24px; }
+  .strips { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 36px 20px; }
+  .strip { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; box-shadow: var(--studio-shadow); }
   .strip::before {
-    content: ''; position: absolute; z-index: 1; top: -9px; left: 50%; width: 20px; height: 20px; margin-left: -10px;
-    border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe08a, var(--star) 55%, #b98c22);
-    box-shadow: 0 3px 4px var(--shadow);
+    content: ''; position: absolute; top: -10px; left: 50%; width: 78px; height: 22px; transform: translateX(-50%) rotate(-5deg);
+    background: repeating-linear-gradient(120deg,#ffcc64bb 0 7px,#ffdf89bb 7px 14px);
   }
-  .strip:hover, .strip:focus-visible { transform: rotate(0) translateY(-6px); box-shadow: 0 28px 36px -16px var(--shadow); }
-  .strip-no { padding: 1px 9px; border-radius: 999px; background: var(--navy); color: var(--surface); font-weight: 900; }
-  .strip-art { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: 2px; }
-  .strip-body { display: flex; flex-direction: column; align-items: flex-start; padding: 0 8px; }
-  .strip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; font-weight: 800; }
-  .strip-draft { background: var(--star); color: #1c1a3e; border-radius: 999px; padding: 1px 9px; font-weight: 900; }
-  .comics-main:lang(ko), .strip-body :lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
-  .strip h2 { margin: 6px 0 8px; font-size: 20px; font-weight: 900; line-height: 1.28; text-wrap: balance; }
-  .strip p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-
-  .comics-empty { margin-top: 70px; padding: 50px 25px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; background: var(--bg-tint); }
-  .comics-empty img { width: 160px; border-radius: 16px; }
-  .comics-empty h2 { font-size: 21px; margin: 12px 0; text-wrap: balance; }
-  .comics-empty p { font-size: 14px; color: var(--muted); margin-bottom: 25px; }
-
-  @media (max-width: 980px) { .strips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 760px) {
-    .page-head { grid-template-columns: 1fr; gap: 36px; }
-    .page-head .art { max-width: 240px; }
+  .strip:nth-child(even)::before { background: #a8dcd5dd; transform: translateX(-50%) rotate(4deg); }
+  .strip:nth-child(3n)::before { background: #beb0ffda; }
+  .strip-art { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 5px; }
+  .strip-body { padding: 16px 6px 10px; }
+  .strip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 800; }
+  .strip-no { background: var(--accent-soft); color: var(--accent); padding: 2px 9px; border-radius: 8px; }
+  h3 { margin: 10px 0 6px; font-size: 19px; font-weight: 900; line-height: 1.35; letter-spacing: -.025em; }
+  p { margin: 0; color: var(--muted); line-height: 1.65; font-size: 15px; }
+  .strip:first-child { grid-column: 1/-1; display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 5%; border-radius: 22px; padding: 18px; }
+  .strip:first-child::before { left: 22%; }
+  .strip:first-child .strip-art { aspect-ratio: 4/3; border-radius: 10px; }
+  .strip:first-child .strip-body { padding: 12px 8% 12px 0; }
+  .strip:first-child h3 { font-size: clamp(24px,2.5vw,32px); margin: 15px 0 12px; }
+  .strip:first-child p { font-size: 17px; }
+  .strip:first-child .strip-no { background: var(--star); color: #292747; }
+  .text-link { margin-top: 22px; }
+  .comics-empty { text-align: center; padding-block: 42px; }
+  .comics-empty img { width: 180px; border-radius: 18px; }
+  @media(max-width:1000px) {
+    .strips { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
-  @media (max-width: 600px) {
-    .comics-main { padding-top: 56px; padding-bottom: 95px; }
-    .strips { gap: 22px 14px; margin-top: 60px; }
-    .strip { padding: 8px 8px 14px; gap: 10px; }
-    .strip-body { padding: 0 4px; }
-    .strip h2 { font-size: 16px; margin: 3px 0 0; }
-    .strip p, .strip-count { display: none; }
+  @media(max-width:850px) {
+    .collection-heading { margin: 30px 0 24px; }
+    .strip:first-child { display: block; padding: 12px; }
+    .strip:first-child::before { left: 50%; }
+    .strip:first-child .strip-body { padding: 18px 10px 10px; }
+    .strip:first-child p { font-size: 15px; }
+    .strip:first-child h3 { font-size: 22px; margin: 10px 0; }
+    .text-link { margin-top: 12px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .strip { transition: none; }
-    .strip:hover, .strip:focus-visible { transform: rotate(var(--tilt, 0deg)); }
+  @media(max-width:540px) {
+    .strips { gap: 26px 12px; }
+    .strip { padding: 8px; }
+    .strip-body { padding: 10px 2px 6px; }
+    .strip:not(:first-child) p, .strip:not(:first-child) time { display: none; }
+    h3 { font-size: 16px; margin: 6px 0 0; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .strip { transition: transform .2s; }
+    .strip:hover { transform: translateY(-4px); }
   }
 </style>

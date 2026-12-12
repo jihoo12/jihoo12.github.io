@@ -76,7 +76,6 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-html { transition: background-color .5s; }
 body { margin: 0; min-width: 320px; line-height: 1.6; }
 
 /* The wall itself: lit from above by day, a sky of stars by night. Both stay put while the page scrolls. */
@@ -181,3 +180,17 @@ h1 { font-family: var(--display); font-weight: 400; }
 	:root[data-time='night'] body::after { animation: none; }
 	.snowfall i { animation: none; }
 }
+
+/* Shared by the studio's collection pages. */
+.studio-page {
+  --studio-shadow: 0 6px 18px #33266e0c, 0 2px 3px #33266e08;
+  min-height: 70vh; padding-bottom: clamp(64px,8vw,105px);
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.studio-page [hidden] { display: none !important; }
+.studio-page .collection-heading {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  font-size: clamp(23px,2.25vw,30px); font-weight: 900; line-height: 1.3; letter-spacing: -.035em;
+}
+.studio-page .collection-heading svg { flex: none; }
+.studio-page .count { font-size: 14px; font-weight: 800; color: var(--accent); letter-spacing: 0; }

@@ -3,354 +3,95 @@ import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { FAMILIES, GITHUB_USER, PROFILES } from '../../consts';
+import { FAMILIES, GITHUB_USER, PROFILES, PROJECT_OWNERS } from '../../consts';
 import { ACTIVITY_DAYS } from '../../lib/activity';
+import { getCollection } from 'astro:content';
+import { projectInfo } from '../../lib/project-info';
 import { rankedProjects } from '../../lib/projects';
-import { Image } from 'astro:assets';
-import roadmapArt from '../../assets/nixchan/nixchan-roadmap-01.png';
+import StudioBanner from '../../components/StudioBanner.astro';
+import ArchiveFilter from '../../components/ArchiveFilter.astro';
+import Icon from '../../components/Icon.astro';
 import { langPaths, ogLocale, pairAlternates, routeLang } from '../../i18n';
 
 export const getStaticPaths = langPaths;
 const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
-const t = ko
-	? {
-			title: '프로젝트 — Jihoo', description: '제가 만들고 있는 언어, 운영체제, 컴포지터, 그리고 작은 라이브러리들.',
-			eyebrow: '만들고 있는 것들', h1: '프로젝트', art: '로드맵 화이트보드를 가리키는 닉스쨩',
-			note: `최근 ${ACTIVITY_DAYS}일 동안 커밋이 있었던 리포를 GitHub에서 바로 가져와 매일 새로 고쳐요. 바쁜 리포일수록 키가 커요.`,
-			family: (repos: number, commits: number) => `리포 ${repos}개 · 커밋 ${commits}`,
-			also: '이것도 있어요', commits: (n: number) => `커밋 ${n}개`,
-		}
-	: {
-			title: 'Projects — Jihoo', description: "Languages, operating systems, compositors and small libraries I've been building.",
-			eyebrow: "THINGS I'M BUILDING", h1: 'Projects', art: 'Nixchan pointing at a roadmap whiteboard',
-			note: `Every repo with commits in the last ${ACTIVITY_DAYS} days, straight from GitHub and refreshed daily. The busier, the taller.`,
-			family: (repos: number, commits: number) => `${repos} ${repos === 1 ? 'repo' : 'repos'} · ${commits} commits`,
-			also: 'Also here', commits: (n: number) => `${n} ${n === 1 ? 'commit' : 'commits'}`,
-		};
-
-// Everything here comes from GitHub at build time. Each account is a family on its own shelf, busiest
-// family first and my own account last; on a shelf the busiest repo gets the big card, and every repo
-// stands taller the busier it was (square-root scale, as on the homepage).
-const MAX_RISE = 110;
-// More than this many cards and a shelf gets too crowded to read: the rest go under it as name tags.
-const ON_SHELF = 4;
-const byOwner = new Map<string, Awaited<ReturnType<typeof rankedProjects>>>();
-for (const project of await rankedProjects()) {
-	const list = byOwner.get(project.data.owner) ?? [];
-	list.push(project);
-	byOwner.set(project.data.owner, list);
-}
-const families = [...byOwner]
-	.map(([owner, projects]) => {
-		const shelf = projects.slice(0, ON_SHELF);
-		const roots = shelf.map((p) => Math.sqrt(p.commits));
-		const top = Math.max(...roots);
-		const low = Math.min(...roots);
-		return {
-			owner,
-			name: FAMILIES[owner]?.[lang].name ?? owner,
-			blurb: FAMILIES[owner]?.[lang].blurb,
-			commits: projects.reduce((sum, p) => sum + p.commits, 0),
-			count: projects.length,
-			shelf: shelf.map((p, i) => ({ ...p, busy: top > low ? (roots[i] - low) / (top - low) : 1 })),
-			rest: projects.slice(ON_SHELF),
-		};
-	})
-	.sort((a, b) => Number(a.owner === GITHUB_USER) - Number(b.owner === GITHUB_USER) || b.commits - a.commits);
+const title = ko ? '프로젝트' : 'Projects';
+const description = ko ? '직접 만드는 언어와 운영체제, 데스크톱 도구를 모았어요.' : 'Languages, operating systems and desktop tools I build.';
+const posts = await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft);
+const translations = ko ? await getCollection('blogKo', ({ data }) => import.meta.env.DEV || !data.draft) : [];
+const articles = posts.map(({ id }) => ({
+  id, href: translations.some(post => post.id === id) ? `/ko/blog/${id}/` : `/blog/${id}/`,
+}));
+const projects = (await rankedProjects()).map(project => ({
+  ...project, ...projectInfo(project.data.repo, lang, articles),
+}));
+const families = PROJECT_OWNERS.map(owner => {
+  const items = projects.filter(project => project.data.owner.toLowerCase() === owner.toLowerCase());
+  return {
+    owner, items, name: FAMILIES[owner]?.[lang].name ?? owner,
+    blurb: FAMILIES[owner]?.[lang].blurb,
+    commits: items.reduce((total, item) => total + item.commits, 0),
+  };
+}).filter(family => family.items.length)
+  .sort((a, b) => Number(a.owner === GITHUB_USER) - Number(b.owner === GITHUB_USER) || b.commits - a.commits);
 ---
 <!doctype html>
 <html lang={lang}>
-	<head><BaseHead title={t.title} description={t.description} locale={ogLocale(lang)} alternates={pairAlternates('/projects/')} /></head>
-	<body>
-		<Header />
-		<main class="wrap projects-main">
-			<div class="page-head"><div>
-			<span class="eyebrow">{t.eyebrow}</span>
-			<h1>{t.h1}<span class="period">.</span></h1>
-			{ko
-				? <p class="projects-subtitle">프로그래밍 언어, 운영체제, 3D 데스크톱, 그리고 작은 라이브러리 몇 개. <br />대부분은 실험이지만, 하나하나 저에게 무언가를 가르쳐 줬어요.</p>
-				: <p class="projects-subtitle">Languages, an operating system, a 3D desktop, and a couple of small libraries. <br />Most of them are experiments, and all of them taught me something.</p>}
-			<div class="profiles">
-				<a href={PROFILES.github} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-				<a href={PROFILES.npm} target="_blank" rel="noopener noreferrer">npm <span aria-hidden="true">↗</span></a>
-				<a href={PROFILES.pypi} target="_blank" rel="noopener noreferrer">PyPI <span aria-hidden="true">↗</span></a>
-			</div>
-			</div><div class="art"><Image src={roadmapArt} alt={t.art} width={600} loading="eager" /></div></div>
-
-			{families.map((family) => (
-				<section class="family" aria-labelledby={`family-${family.owner}`}>
-					<div class="family-head">
-						<div>
-							<a class="eyebrow owner" href={`https://github.com/${family.owner}`} target="_blank" rel="noopener noreferrer">github.com/{family.owner} <span aria-hidden="true">↗</span></a>
-							<h2 id={`family-${family.owner}`}>{family.name}<span class="period">.</span></h2>
-							{family.blurb && <p>{family.blurb}</p>}
-						</div>
-						<span class="family-count">{t.family(family.count, family.commits)}</span>
-					</div>
-					<div class="shelf">
-						{family.shelf.map(({ data, commits, busy }, i) => (
-							<div class:list={['stand', { lead: i === 0 }]} style={`--rise:${Math.round(busy * MAX_RISE)}px;--busy:${busy.toFixed(3)}`}>
-								<ProjectCard project={data} commits={commits} detailed={i === 0} lang={lang} />
-							</div>
-						))}
-					</div>
-					<span class="plank"></span>
-					{family.rest.length > 0 && (
-						<div class="rest">
-							<span class="rest-label">{t.also}</span>
-							<ul>
-								{family.rest.map(({ data, commits }) => (
-									<li><a href={data.repo} target="_blank" rel="noopener noreferrer" title={data.tagline} lang="en">{data.title}<span>{t.commits(commits)}</span></a></li>
-								))}
-							</ul>
-						</div>
-					)}
-				</section>
-			))}
-			<p class="featured-note">{t.note}</p>
-		</main>
-		<Footer />
-	</body>
+  <head><BaseHead title={title + ' — Jihoo'} description={description} locale={ogLocale(lang)} alternates={pairAlternates('/projects/')} /></head>
+  <body>
+    <Header />
+    <main class="wrap studio-page">
+      <StudioBanner room="projects" title={title} subtitle={description}>
+        <a href={PROFILES.github}>GitHub ↗</a>
+        <a href={PROFILES.npm}>npm ↗</a>
+        <a href={PROFILES.pypi}>PyPI ↗</a>
+      </StudioBanner>
+      {families.length > 0 ? (
+        <>
+          <ArchiveFilter label={ko ? '프로젝트, 언어, 태그 검색' : 'Search projects, languages…'}
+            options={families.map(family => ({ id: family.owner, label: family.name }))} />
+          {families.map(family => (
+            <section data-group aria-labelledby={'family-' + family.owner}>
+              <div class="heading">
+                <h2 class="collection-heading" id={'family-' + family.owner}>
+                  <Icon name="folder" size={26} />{family.name}
+                </h2>
+                <a href={'https://github.com/' + family.owner}>@{family.owner} ↗</a>
+              </div>
+              <p>{family.blurb}</p>
+              <div class="shelf">
+                {family.items.map(({ data, commits, summary, related }) => (
+                  <div data-key={family.owner} data-entry={[data.title, data.description, summary, data.language, ...data.tags].join(' ')}>
+                    <ProjectCard project={data} commits={commits} summary={summary} related={related} lang={lang} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          <p class="note">{ko ? `최근 ${ACTIVITY_DAYS}일 동안 작업한 공개 저장소를 분류별로 커밋이 많은 순서대로 보여 줘요.` : `Public repositories grouped by owner and sorted by commits in the last ${ACTIVITY_DAYS} days.`}</p>
+        </>
+      ) : (
+        <p class="note">{ko ? '최근 활동을 불러오지 못했어요.' : 'Recent activity is unavailable.'} <a href={PROFILES.github + '?tab=repositories'}>GitHub ↗</a></p>
+      )}
+    </main>
+    <Footer />
+  </body>
 </html>
 <style>
-	.page-head {
-		display: grid;
-		grid-template-columns: 1fr 300px;
-		gap: 60px;
-		align-items: center;
-	}
-	.projects-main {
-		min-height: 72vh;
-		padding-top: 80px;
-		padding-bottom: 130px;
-	}
-	.projects-main h1 {
-		font-size: clamp(48px, 6vw, 70px);
-		line-height: 1.15;
-		margin: 25px 0 16px;
-	}
-	.projects-main:lang(ko) .page-head {
-		word-break: keep-all;
-		overflow-wrap: break-word;
-	}
-	.projects-subtitle {
-		color: var(--muted);
-		font-size: 17px;
-		font-weight: 600;
-		line-height: 1.7;
-		margin: 0;
-	}
-	.profiles {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 30px;
-	}
-	.profiles a {
-				font-size: 14px;
-		font-weight: 800;
-		background: var(--surface);
-		padding: 9px 15px;
-		border-radius: 9px;
-		box-shadow: 0 4px 0 var(--edge);
-		transition: background 0.2s;
-	}
-	.profiles a:hover {
-		background: var(--accent-soft);
-	}
-	.profiles span {
-		margin-left: 8px;
-		color: var(--accent);
-	}
-	/* A family: its repos stand side by side on one plank, the busier the taller. */
-	.family {
-		margin-top: 90px;
-	}
-	.family-head {
-		display: flex;
-		align-items: end;
-		justify-content: space-between;
-		gap: 24px;
-		margin-bottom: 26px;
-	}
-	.family-head h2 {
-		font-family: var(--display);
-		font-weight: 400;
-		font-size: clamp(32px, 4vw, 46px);
-		line-height: 1.15;
-		margin: 6px 0 8px;
-	}
-	.family-head p {
-		margin: 0;
-		max-width: 38em;
-		color: var(--muted);
-		font-weight: 600;
-	}
-	.family-head:lang(ko) {
-		word-break: keep-all;
-	}
-	.owner span {
-		margin-left: 4px;
-	}
-	.owner:hover {
-		text-decoration: underline;
-	}
-	.family-count {
-		flex: none;
-		font-size: 13px;
-		font-weight: 800;
-		color: var(--faint);
-	}
-	.shelf {
-		display: flex;
-		align-items: flex-end;
-		gap: 14px;
-		padding-inline: 14px;
-	}
-	.stand {
-		display: flex;
-		flex: 1 1 0;
-		min-width: 0;
-		min-height: calc(230px + var(--rise));
-		transition: transform 0.15s;
-	}
-	.stand.lead {
-		flex-grow: 1.7;
-	}
-	.stand:hover {
-		transform: translateY(-4px);
-	}
-	.stand :global(.project-card) {
-		flex: 1;
-		border-radius: 16px 16px 0 0;
-		box-shadow: none;
-	}
-	.stand :global(.project-card:hover) {
-		transform: none;
-		box-shadow: none;
-	}
-	.stand:not(.lead) :global(.project-card) {
-		padding: 20px;
-	}
-	.stand:not(.lead) :global(h3) {
-		font-size: 20px;
-		overflow-wrap: anywhere;
-	}
-	.stand:not(.lead) :global(.tagline) {
-		font-size: 14px;
-	}
-	.stand :global(.card-top) {
-		flex-wrap: wrap;
-		gap: 4px 12px;
-	}
-	.stand :global(.card-badges) {
-		white-space: nowrap;
-	}
-	/* The rest of a family: name tags under its shelf. */
-	.rest {
-		display: flex;
-		align-items: baseline;
-		gap: 14px;
-		margin-top: 18px;
-		padding-inline: 14px;
-	}
-	.rest-label {
-		flex: none;
-		font-size: 13px;
-		font-weight: 800;
-		color: var(--faint);
-	}
-	.rest ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.rest a {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 7px;
-		padding: 5px 11px;
-		border-radius: 8px;
-		background: var(--surface);
-		box-shadow: 0 3px 0 var(--edge);
-		font-size: 14px;
-		font-weight: 800;
-		transition: transform 0.1s, box-shadow 0.1s;
-	}
-	.rest a:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 5px 0 var(--edge);
-	}
-	.rest a span {
-		font-size: 12px;
-		font-weight: 700;
-		color: var(--faint);
-	}
-	.featured-note {
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--faint);
-		margin: 50px 0 0;
-	}
-	@media (max-width: 760px) {
-		.page-head {
-			grid-template-columns: 1fr;
-			gap: 36px;
-		}
-		.page-head .art {
-			max-width: 240px;
-		}
-		.family {
-			margin-top: 70px;
-		}
-		.family-head {
-			flex-direction: column;
-			align-items: start;
-			gap: 8px;
-		}
-		/* One column: busiest at the bottom, nearest the plank, and longer rather than taller. */
-		.shelf {
-			flex-direction: column-reverse;
-			align-items: stretch;
-			gap: 12px;
-			padding-inline: 8px;
-		}
-		.stand {
-			flex: none;
-			min-height: 0;
-			width: calc(74% + var(--busy) * 26%);
-		}
-		.stand:hover {
-			transform: none;
-		}
-		.stand :global(.project-card) {
-			border-radius: 14px;
-			box-shadow: 0 5px 0 var(--edge);
-		}
-		.stand :global(.project-card:hover) {
-			box-shadow: 0 5px 0 var(--edge);
-		}
-		.rest {
-			flex-direction: column;
-			gap: 8px;
-			padding-inline: 0;
-		}
-		.stand.lead :global(.project-card) {
-			border-radius: 14px 14px 0 0;
-			box-shadow: none;
-		}
-	}
-	@media (max-width: 600px) {
-		.projects-main {
-			padding-top: 56px;
-			padding-bottom: 95px;
-		}
-		.projects-subtitle br {
-			display: none;
-		}
-	}
+  section { margin-top: 38px; }
+  section + section { margin-top: 54px; }
+  .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .heading a, .note a { font-weight: 800; font-size: 14px; color: var(--accent); }
+  .heading a:hover, .note a:hover { text-decoration: underline; }
+  section p, .note { margin: 10px 0 22px; color: var(--muted); font-size: 16px; font-weight: 600; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 20px; }
+  .shelf > div { min-width: 0; display: flex; }
+  .note { font-size: 14px; margin: 44px 0 0; }
+  @media(max-width:850px) {
+    .shelf { gap: 14px; }
+    section { margin-top: 28px; }
+    section + section { margin-top: 38px; }
+    section p { font-size: 15px; margin-bottom: 16px; }
+  }
 </style>

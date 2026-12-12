@@ -1,5 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
+import StudioBanner from '../../../components/StudioBanner.astro';
+import Icon from '../../../components/Icon.astro';
 import BaseHead from '../../../components/BaseHead.astro';
 import Header from '../../../components/Header.astro';
 import Footer from '../../../components/Footer.astro';
@@ -9,12 +11,12 @@ export const getStaticPaths = langPaths;
 const lang = routeLang(Astro.params.lang);
 const t = lang === 'ko'
   ? {
-      title: '스레드', eyebrow: '책상 한켠',
+      title: '스레드', index: '메모 목록',
       summary: '짧은 메모, 작업 중인 생각, 나중에 다시 보고 싶은 링크를 모아 두는 곳이에요.',
       empty: '아직 올라온 메모가 없어요.', draft: '초안', permalink: '이 메모의 링크',
     }
   : {
-      title: 'Threads', eyebrow: 'DESK NOTES',
+      title: 'Threads', index: 'Note index',
       summary: 'Quick notes, half-formed ideas, and links I want to come back to.',
       empty: 'No notes here yet.', draft: 'Draft', permalink: 'Link to this note',
     };
@@ -34,13 +36,20 @@ const formatDate = dateLabel(lang);
   </head>
   <body>
     <Header />
-    <main class="wrap threads-main">
+    <main class="wrap studio-page">
+      <StudioBanner room="threads" title={t.title} subtitle={t.summary} />
       <div class="threads-column">
-        <header class="feed-head">
-          <span class="eyebrow">{t.eyebrow}</span>
-          <h1>{t.title}<span class="period">.</span></h1>
-          <p>{t.summary}</p>
-        </header>
+        {entries.length > 0 && (
+          <nav aria-label={t.index} id="note-index">
+            <h2><Icon name="pen" />{t.index}</h2>
+            {entries.map(({ entry, id }) => (
+              <a href={'#' + encodeURIComponent(id)}>
+                <time datetime={entry.data.pubDate.toISOString()}>{formatDate.format(entry.data.pubDate)}</time>
+                {entry.data.title && <span lang={entry.data.lang}>{entry.data.title}</span>}
+              </a>
+            ))}
+          </nav>
+        )}
         {entries.length ? (
           <ol class="feed" aria-label={t.title}>
             {entries.map(({ entry, id, Content }) => (
@@ -49,12 +58,17 @@ const formatDate = dateLabel(lang);
                   <div class="note-meta">
                     <time datetime={entry.data.pubDate.toISOString()}>{formatDate.format(entry.data.pubDate)}</time>
                     {entry.data.draft && <span class="draft">{t.draft}</span>}
-                    <a class="permalink" href={'#' + encodeURIComponent(id)} aria-label={t.permalink}>#</a>
+                    <a class="permalink" href={'#' + encodeURIComponent(id)} aria-label={t.permalink} title={t.permalink}>
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5m2 6a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
+                      </svg>
+                    </a>
                   </div>
                   <div lang={entry.data.lang} class="thread-text">
                     {entry.data.title && <h2>{entry.data.title}</h2>}
                     <Content />
                   </div>
+                  <a class="back" href="#note-index">{t.index} ↑</a>
                 </article>
               </li>
             ))}
@@ -68,22 +82,38 @@ const formatDate = dateLabel(lang);
   </body>
 </html>
 <style>
-  .threads-main { min-height: 68vh; padding-block: clamp(52px, 9vw, 100px) 110px; }
-  .threads-column { max-width: 680px; margin-inline: auto; }
-  .feed-head { margin-bottom: 38px; }
-  h1 { font-size: clamp(44px, 8vw, 72px); line-height: 1.12; margin: 14px 0; }
-  .feed-head p, .empty { color: var(--muted); line-height: 1.8; }
-  .empty { background: var(--surface); padding: 22px 24px; border: 1px dashed var(--edge); border-radius: 12px; }
-  .feed { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  article { scroll-margin-top: 20px; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 18px 22px; }
+  .threads-column { display: grid; grid-template-columns: minmax(0,1fr) 29%; gap: 4%; margin-top: 48px; align-items: start; }
+  nav { grid-area: 1/2; position: sticky; top: 24px; max-height: calc(100vh - 48px); padding: 24px; border-radius: 20px; background: #fff9e6; border: 1px solid #eedfb7; box-shadow: var(--studio-shadow); overflow: auto; }
+  :global([data-time=night]) nav { background: #342f42; border-color: #57485a; }
+  nav h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 21px; }
+  nav a { display: grid; gap: 4px; padding: 13px 0; font-weight: 700; line-height: 1.5; font-size: 15px; }
+  nav a + a { border-top: 1px dashed var(--line); }
+  nav a:hover, .back:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  time { color: var(--muted); font-weight: 700; font-size: 13px; }
+  .feed { list-style: none; display: grid; grid-template-columns: minmax(0,1fr); gap: 36px; padding: 0; margin: 0; }
+  article, .empty { position: relative; scroll-margin-top: 24px; padding: clamp(20px,3vw,40px); background: var(--surface); box-shadow: var(--studio-shadow); border-radius: 18px; border: 1px solid var(--line); }
+  article::before { content: ''; position: absolute; left: 50%; top: -10px; width: 96px; height: 23px; background: #b7a9fbc9; transform: translateX(-50%) rotate(-4deg); }
+  li:nth-child(even) article::before { background: #9edbcbbf; transform: translateX(-50%) rotate(4deg); }
   article:target { outline: 2px solid var(--accent); }
-  .note-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
-  .permalink { margin-inline-start: auto; padding: 2px 8px; color: var(--accent); }
-  .draft { border: 1px solid var(--edge); border-radius: 999px; padding: 1px 7px; }
-  .thread-text { line-height: 1.75; }
-  .thread-text h2 { font-size: 1.15rem; margin: 8px 0; }
-  .thread-text :global(p) { margin: 8px 0 0; }
-  .thread-text :global(a) { text-decoration: underline; color: var(--accent); }
-  .thread-text :global(img) { display: block; max-width: 100%; height: auto; }
+  .note-meta { display: flex; gap: 12px; align-items: center; }
+  .permalink { margin-left: auto; display: flex; padding: 10px; margin-block: -9px; color: var(--accent); border-radius: 50%; }
+  .permalink:hover { background: var(--accent-soft); }
+  .draft { background: var(--star); color: #292747; font-size: 12px; padding: 2px 10px; font-weight: 800; border-radius: 10px; }
+  .thread-text { line-height: 1.85; color: var(--prose); font-size: 17px; }
+  .thread-text h2 { color: var(--ink); margin: 14px 0 18px; line-height: 1.4; font-size: clamp(21px,2vw,26px); font-weight: 900; letter-spacing: -.035em; }
+  .thread-text :global(p) { margin: 14px 0 0; }
+  .thread-text :global(a) { text-decoration: underline; color: var(--accent); text-underline-offset: 4px; }
+  .thread-text :global(img) { display: block; margin-block: 20px; border-radius: 12px; max-width: 100%; height: auto; }
   .thread-text :global(pre) { overflow: auto; padding: 12px; border-radius: 8px; }
+  .thread-text :global(summary) { cursor: pointer; color: var(--accent); font-weight: 700; }
+  .back { display: none; }
+  @media(max-width:850px) {
+    .threads-column { display: block; margin-top: 26px; }
+    nav { position: static; margin-bottom: 36px; padding: 18px 22px; max-height: min(380px, 56vh); }
+    nav a { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; font-size: 14px; padding-block: 10px; }
+    nav time { font-size: 12px; }
+    .back { display: inline-block; margin-top: 16px; color: var(--accent); font-weight: 800; font-size: 14px; }
+    .thread-text { font-size: 16px; }
+    nav a:only-of-type { padding-bottom: 0; }
+  }
 </style>

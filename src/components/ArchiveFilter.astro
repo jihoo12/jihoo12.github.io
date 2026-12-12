@@ -1,0 +1,73 @@
+---
+import { urlLang } from '../i18n';
+interface Props {
+  label: string;
+  options: { id: string; label: string }[];
+}
+const { label, options } = Astro.props;
+const ko = urlLang(Astro.url) === 'ko';
+---
+<div class="filter" data-filter hidden>
+  <div class="choices" role="group" aria-label={label}>
+    <button type="button" data-key="" aria-pressed="true">{ko ? '전체' : 'All'}</button>
+    {options.map(option => <button type="button" data-key={option.id} aria-pressed="false">{option.label}</button>)}
+  </div>
+  <label>
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" aria-label={label} placeholder={label} />
+  </label>
+</div>
+<p class="result" role="status" aria-live="polite" data-filter-result></p>
+<script>
+  // Everything remains readable without scripting. Each archive has one filter.
+  const filter = document.querySelector<HTMLElement>('[data-filter]')!;
+  const result = document.querySelector<HTMLElement>('[data-filter-result]')!;
+  const search = filter.querySelector('input')!;
+  const buttons = filter.querySelectorAll<HTMLButtonElement>('button');
+  const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-entry]'), element => ({
+    element, text: (element.dataset.entry || element.textContent || '').toLowerCase(),
+  }));
+  const groups = document.querySelectorAll<HTMLElement>('[data-group]');
+  const ko = document.documentElement.lang === 'ko';
+  let key = '';
+  function update() {
+    const query = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const { element, text } of entries) {
+      element.hidden = Boolean(key && element.dataset.key !== key) || !text.includes(query);
+      if (!element.hidden) count++;
+    }
+    for (const group of groups) group.hidden = !group.querySelector('[data-entry]:not([hidden])');
+    result.textContent = !query && !key ? '' : count
+      ? ko ? `검색 결과 ${count}개` : `${count} ${count === 1 ? 'result' : 'results'}`
+      : ko ? '일치하는 항목이 없어요. 다른 검색어나 분류를 선택해 보세요.' : 'No matches. Try another search or category.';
+  }
+  buttons.forEach(button => button.addEventListener('click', () => {
+    key = button.dataset.key!;
+    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    update();
+  }));
+  search.addEventListener('input', update);
+  filter.hidden = false;
+  update();
+</script>
+<style>
+  .filter, .choices, label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .filter { margin: 32px 0 26px; justify-content: space-between; gap: 14px; }
+  button, label { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-height: 44px; padding: 9px 17px; }
+  button { font: 800 15px/1.4 var(--sans); cursor: pointer; color: var(--muted); }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed=true] { color: var(--btn-ink); background: var(--btn-bg); }
+  label { flex-wrap: nowrap; color: var(--faint); }
+  label:focus-within { outline: 2px solid var(--accent); }
+  input { font: 600 15px var(--sans); background: transparent; color: var(--ink); outline: none; border: none; padding: 0; width: 208px; min-width: 0; }
+  input::placeholder { color: var(--faint); }
+  .result { color: var(--muted); font-size: 15px; font-weight: 700; margin: 0; }
+  .result:not(:empty) { margin-bottom: 20px; }
+  @media(max-width:850px) {
+    .filter { margin: 24px 0; }
+    button { padding-inline: 12px; font-size: 14px; }
+    label { flex: 1 1 100%; }
+    input { flex: 1; font-size: 16px; }
+  }
+</style>

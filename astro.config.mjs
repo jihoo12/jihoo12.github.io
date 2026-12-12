@@ -17,6 +17,9 @@ export default defineConfig({
 		'/play/cloudhop': '/nixchan/play/cloudhop/',
 		'/cloudhop': '/nixchan/play/cloudhop/',
 		'/ko/nixchan': '/nixchan/ko/',
+		// The Debian story lives in Threads, with both languages in the same note.
+		'/blog/from-nixos-to-debian': '/threads/#note-from-nixos-to-debian',
+		'/ko/blog/from-nixos-to-debian': '/ko/threads/#note-from-nixos-to-debian',
 		// Posts and comics taken down in the 2026-11-30 cleanup. Their old links lead to the list they were in.
 		'/blog/nixos-to-linux-mint-and-graft': '/blog/',
 		'/blog/after-mint-trying-debian': '/blog/',
