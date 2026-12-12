@@ -56,6 +56,7 @@ const fmtKo = (d: Date) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' 
     <main class="wrap article-page">
       <div class="article-top">
         <a class="back-link" href={backHref}>{t.back}</a>
+        <button class="reader" type="button" aria-pressed="false" hidden>{ko ? '읽기 모드' : 'Reading mode'}</button>
         {versions?.ko && (
           <nav class="lang-switch" aria-label="Language">
             <a href={versions.en} hreflang="en" lang="en" aria-current={ko ? undefined : 'page'}>English</a>
@@ -121,6 +122,19 @@ const fmtKo = (d: Date) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' 
   </body>
 </html>
 <script>
+  const reader = document.querySelector<HTMLButtonElement>('.reader')!;
+  reader.hidden = false;
+  function readingMode(enabled: boolean) {
+    document.body.classList.toggle('focused', enabled);
+    reader.setAttribute('aria-pressed', String(enabled));
+  }
+  try { readingMode(localStorage.getItem('reading') === 'on'); } catch {}
+  reader.addEventListener('click', () => {
+    const enabled = !document.body.classList.contains('focused');
+    readingMode(enabled);
+    try { localStorage.setItem('reading', enabled ? 'on' : 'off'); } catch {}
+    queue();
+  });
   const bar = document.querySelector<HTMLElement>('[data-progress]');
   const article = document.querySelector<HTMLElement>('[data-article]');
   const links = new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-toc]'), (a) => [a.dataset.toc!, a]));
@@ -151,6 +165,15 @@ const fmtKo = (d: Date) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' 
   update();
 </script>
 <style>
+  .reader { cursor: pointer; font: 800 14px var(--sans); color: var(--accent); background: var(--surface); padding: 9px 15px; border: 1px solid var(--line); border-radius: 999px; margin-left: auto; }
+  .reader[aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink); }
+  .reader[aria-pressed=true]::before { content: '✓ '; }
+  body.focused { background: var(--surface); }
+  body.focused::before, body.focused::after, body.focused :global(.snowfall), .focused .art, .focused .toc { display: none; }
+  .focused .article-page { max-width: 740px; }
+  .focused .article-header.has-art { display: block; }
+  .focused .article-header h1 { font: 900 clamp(29px, 4vw, 42px)/1.3 var(--sans); }
+  .focused .prose { padding: 0; box-shadow: none; overflow-wrap: anywhere; }
   .progress { position: fixed; z-index: 20; inset: 0 0 auto; height: 4px; background: var(--star); transform: scaleX(0); transform-origin: 0 50%; }
   .article-page { max-width: 900px; padding-top: 56px; padding-bottom: 110px; }
   .article-page:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }

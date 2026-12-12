@@ -3,15 +3,15 @@
 /* The site is a wall: everything either stands on a plank or hangs from a string.
    Palette from Nixchan: navy hoodie, snowflake blue, lavender hair, yellow sparkles. */
 :root {
-	--bg: #cdd3fb;
-	--bg-tint: #bfc6f6;
+	--bg: #f3f1ff;
+	--bg-tint: #e5e0fa;
 	--surface: #fdfcff;
-	--ink: #1c1a3e;
+	--ink: #292747;
 	--muted: #47456f;
 	--faint: #625f8c;
 	--line: rgba(28, 26, 62, .14);
 	--navy: #27244f;
-	--accent: #4448c9;
+	--accent: #594bb8;
 	--accent-soft: #e2e3fc;
 	--sky: #5f86e8;
 	--star: #f2c14e;
@@ -20,7 +20,7 @@
 	--letter: #27244f;
 	--letter-side: #5a5fd8;
 	--plank: #27244f;
-	--edge: #a7afe9;
+	--edge: #d5cff1;
 	--string: rgba(28, 26, 62, .55);
 	--shadow: rgba(39, 36, 79, .26);
 	--btn-bg: #27244f;
@@ -47,9 +47,9 @@
 	font-synthesis: none;
 }
 :root[data-time='night'] {
-	--bg: #181737;
+	--bg: #17182e;
 	--bg-tint: #211f48;
-	--surface: #2c2a5c;
+	--surface: #252744;
 	--ink: #f0efff;
 	--muted: #bcbae0;
 	--faint: #9896c4;
@@ -67,7 +67,7 @@
 	--string: rgba(240, 239, 255, .5);
 	--shadow: rgba(4, 3, 20, .55);
 	--btn-bg: #f2c14e;
-	--btn-ink: #1c1a3e;
+	--btn-ink: #292747;
 	--btn-edge: #a67f22;
 	--floor: #100f28;
 	--prose: #dfddf7;
@@ -94,7 +94,7 @@ a { color: inherit; text-decoration: none; }
 img { max-width: 100%; height: auto; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-::selection { background: var(--star); color: #1c1a3e; }
+::selection { background: var(--star); color: #292747; }
 h1 { font-family: var(--display); font-weight: 400; }
 
 .wrap { width: min(1140px, calc(100% - 80px)); margin-inline: auto; }
@@ -130,7 +130,7 @@ h1 { font-family: var(--display); font-weight: 400; }
 	background: color-mix(in srgb, var(--star) 72%, transparent); transform: rotate(-3deg);
 }
 .art .tag {
-	position: absolute; z-index: 1; bottom: -12px; right: -10px; background: var(--star); color: #1c1a3e;
+	position: absolute; z-index: 1; bottom: -12px; right: -10px; background: var(--star); color: #292747;
 	padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 900; transform: rotate(-4deg);
 }
 
@@ -150,7 +150,7 @@ h1 { font-family: var(--display); font-weight: 400; }
 	background: var(--snow-cap) repeat-x left bottom / 56px 11px; border-radius: 8px 8px 0 0;
 }
 .snowfall { display: none; }
-:root[data-season='winter'] .snowfall { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+:root:is([data-season='winter'], [data-season='spring']) .snowfall { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .snowfall i { position: absolute; inset: 0; animation: snow-near 20s linear infinite; }
 .snowfall i:first-child {
 	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='white'%3E%3Ccircle cx='31' cy='42' r='2.4' opacity='.9'/%3E%3Ccircle cx='128' cy='181' r='1.8' opacity='.8'/%3E%3Ccircle cx='247' cy='63' r='2.6' opacity='.85'/%3E%3Ccircle cx='366' cy='137' r='2' opacity='.9'/%3E%3Ccircle cx='82' cy='311' r='2.8' opacity='.8'/%3E%3Ccircle cx='205' cy='268' r='1.6' opacity='.9'/%3E%3Ccircle cx='319' cy='357' r='2.4' opacity='.85'/%3E%3Ccircle cx='398' cy='251' r='1.8' opacity='.8'/%3E%3Ccircle cx='163' cy='392' r='2.2' opacity='.9'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 420px 420px;
@@ -159,6 +159,10 @@ h1 { font-family: var(--display); font-weight: 400; }
 	animation-name: snow-far; animation-duration: 34s; opacity: .6;
 	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white'%3E%3Ccircle cx='52' cy='23' r='1.2'/%3E%3Ccircle cx='173' cy='88' r='1'/%3E%3Ccircle cx='268' cy='31' r='1.3'/%3E%3Ccircle cx='17' cy='154' r='1'/%3E%3Ccircle cx='121' cy='219' r='1.2'/%3E%3Ccircle cx='231' cy='176' r='1'/%3E%3Ccircle cx='88' cy='281' r='1.3'/%3E%3Ccircle cx='281' cy='262' r='1.1'/%3E%3C/g%3E%3C/svg%3E") 40px 0 / 300px 300px;
 }
+:root[data-season='spring'] .snowfall i {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='%23f89bb9' opacity='.5'%3E%3Cpath d='M55 20q4 8-8 12Q47 22 55 20M230 280q-10 0-11-10 10 1 11 10M89 334q11-2 11 9-7-1-11-9M340 113q6-5 12-3-3 9-12 3'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-season='spring'] .snowfall i:last-child { opacity: .45; background-size: 300px 300px; }
 /* Each layer falls exactly one tile per loop, drifting a little sideways, so the loop never jumps. */
 @keyframes snow-near { from { background-position: 0 0; } to { background-position: 42px 420px; } }
 @keyframes snow-far { from { background-position: 40px 0; } to { background-position: 10px 300px; } }

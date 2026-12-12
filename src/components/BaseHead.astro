@@ -9,4 +9,22 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const og = await getImage({ src: ogArt, width: 1200, height: 1200, format: 'jpeg' });
 const socialImage = new URL(og.src, Astro.site);
 ---
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="theme-color" content="#cdd3fb"/><script is:inline>(function(){var s;try{s=localStorage.getItem("time")}catch(e){}var f=new URLSearchParams(location.search).get("nix-hour");var h=f===null?new Date().getHours():Number(f);document.documentElement.dataset.time=s&&f===null?s:h>=19||h<6?"night":"day";try{/^\/ko(\/|$)/.test(location.pathname)&&localStorage.setItem("lang","ko")}catch(e){}})()</script><script is:inline>(function(){var q=new URLSearchParams(location.search).get("season");var m=new Date().getMonth();var w=q?q==="winter":m===11||m<2;if(w)document.documentElement.dataset.season="winter"})()</script><meta name="google-site-verification" content="gwnLwYSWv-oesetdEURrKxUVF512aLU9digZuSD1dZs"/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><link rel="canonical" href={canonicalURL}/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('/rss.xml', Astro.site)}/><title>{title}</title><meta name="description" content={description}/><meta property="og:type" content="website"/><meta property="og:locale" content={locale}/>{alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={new URL(a.href, Astro.site)}/>)}<meta property="og:site_name" content={SITE_TITLE}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonicalURL}/><meta property="og:image" content={socialImage}/><meta name="twitter:card" content="summary_large_image"/>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="theme-color" content="#f3f1ff"/>
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const now = new Date();
+    const params = new URLSearchParams(location.search);
+    const hour = Number(params.get('nix-hour') ?? now.getHours());
+    const month = now.getMonth();
+    let preference;
+    try {
+      preference = localStorage.getItem('time');
+      if (/^\/ko(\/|$)/.test(location.pathname)) localStorage.setItem('lang', 'ko');
+    } catch {}
+    root.dataset.time = preference && !params.has('nix-hour') ? preference : hour >= 19 || hour < 6 ? 'night' : 'day';
+    if (hour >= 17 && hour < 19) root.dataset.sunset = '';
+    root.dataset.season = params.get('season') || ['winter', 'spring', 'summer', 'autumn'][Math.floor(((month + 1) % 12) / 3)];
+  })();
+</script>
+<meta name="google-site-verification" content="gwnLwYSWv-oesetdEURrKxUVF512aLU9digZuSD1dZs"/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><link rel="canonical" href={canonicalURL}/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('/rss.xml', Astro.site)}/><title>{title}</title><meta name="description" content={description}/><meta property="og:type" content="website"/><meta property="og:locale" content={locale}/>{alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={new URL(a.href, Astro.site)}/>)}<meta property="og:site_name" content={SITE_TITLE}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonicalURL}/><meta property="og:image" content={socialImage}/><meta name="twitter:card" content="summary_large_image"/>

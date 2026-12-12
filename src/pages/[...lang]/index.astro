@@ -1,254 +1,270 @@
 ---
+import { getImage, Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
+import Icon from '../../components/Icon.astro';
 import NixChan from '../../components/NixChan.astro';
-import { getCollection } from 'astro:content';
-import { featuredProjects } from '../../lib/projects';
-import { ACTIVITY_DAYS } from '../../lib/activity';
-import { Image } from 'astro:assets';
-import thinkingArt from '../../assets/nixchan/nixchan-math-thinking-01.png';
-import { dateLabel as dateFormat, langPaths, localize, ogLocale, pairAlternates, routeLang } from '../../i18n';
+import Shelf from '../../components/Shelf.astro';
+import day from '../../assets/nixchan/studio-day.png';
+import sunset from '../../assets/nixchan/studio-sunset.png';
+import night from '../../assets/nixchan/studio-night.png';
+import island from '../../assets/nixchan/nixchan-island-3d-01.png';
+import math from '../../assets/nixchan/nixchan-math-thinking-01.png';
+import coffee from '../../assets/nixchan/nixchan-night-coffee-01.png';
+import { comicSlug, publishedComics } from '../../lib/comics';
+import { dateLabel, langPaths, localize, nav, ogLocale, pairAlternates, routeLang } from '../../i18n';
 
 export const getStaticPaths = langPaths;
 const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
-const t = ko
-  ? {
-      title: 'Jihoo — 작은 기록, 새로운 시작', description: '제가 만들고, 배우고, 좋아하는 것들을 모아 둔 인터넷의 작은 구석이에요.', intro: '소개',
-      hello: '안녕하세요. 호기심이 이끄는 걸 만들고 배운 걸 적어 두면서, 그 사이사이 작은 것들에서 즐거움을 찾고 있어요.',
-      more: '저에 대해 더 보기', read: '저널 읽기',
-      spaceArt: '수학 기호가 가득한 칠판 앞에서 생각에 잠긴 닉스쨩', spaceTitle: '작은 호기심이 멀리 데려다줘요',
-      spaceText: '프로젝트와 무언가를 만들며 배운 것, 그리고 가끔은 일상의 생각을 나누는 작은 공간이에요. 한 걸음씩, 나만의 속도로.', know: '저에 대해 알아보기',
-      builds: '만들고 있는 것들', allProjects: '모든 프로젝트 보기', notes: '최근 글', all: '모두 보기', english: '영어',
-    }
-  : {
-      title: 'Jihoo — Small notes, new beginnings', description: 'A little corner of the internet for things I make, learn, and love.', intro: 'Introduction',
-      hello: 'Hey there. I build what sparks my curiosity and write down what I learn, finding joy in the little things along the way.',
-      more: 'More about me', read: 'Read the journal',
-      spaceArt: 'Nixchan thinking in front of a chalkboard of math symbols', spaceTitle: 'A little curiosity goes a long way',
-      spaceText: 'This is my little space to share projects, lessons from building things, and the occasional thought from everyday life. One small step at a time, at my own pace.', know: 'Get to know me',
-      builds: "Things I'm building", allProjects: 'See all projects', notes: 'Recent notes', all: 'View all', english: '',
-    };
+const at = (path: string) => localize(path, lang);
+const date = dateLabel(lang);
+const labels = nav[lang];
+const t = ko ? {
+  title: 'Jihoo — 지후의 작업실', description: '지후가 만드는 프로그래밍 언어와 게임, 그 과정에서 배운 것들을 기록하는 공간입니다.',
+  hello: '안녕하세요, 지후입니다.', intro: '프로그래밍 언어와 게임을 만들고,\n그 과정에서 배운 것들을 기록해요.',
+  projects: '프로젝트 보기', read: '저널 읽기', lately: '요즘의 지후', pick: '추천 프로젝트',
+  island: '닉스쨩의 섬', explore: '해변에서 하늘섬까지, 닉스쨩과 함께 떠나는 작은 3D 모험.', play: '플레이', story: '개발기', comic: '만화',
+  threads: '최근 스레드', all: '모두 보기', notes: '최근 기록', untitled: '메모 읽기',
+} : {
+  title: 'Jihoo — My little studio', description: 'The programming languages and games I build, and what I learn along the way.',
+  hello: 'Hi, I’m Jihoo.', intro: 'I build programming languages and games,\nand write about what I learn along the way.',
+  projects: 'View projects', read: 'Read journal', lately: 'On my desk', pick: 'Featured project',
+  island: 'Nixchan’s Island', explore: 'A little 3D adventure from the beach to the islands in the sky.', play: 'Play', story: 'Devlog', comic: 'Comic',
+  threads: 'Latest threads', all: 'View all', notes: 'Recent notes', untitled: 'Read note',
+};
 
-// On the Korean page a post shows its translation when there is one, and the English original otherwise.
-const translations = ko ? new Map((await getCollection('blogKo', ({ data }) => import.meta.env.DEV || !data.draft)).map((p) => [p.id, p])) : new Map();
-const recentPosts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3)
-  .map((post) => {
-    const ko = translations.get(post.id);
-    return ko
-      ? { id: post.id, data: ko.data, href: `/ko/blog/${post.id}/`, lang: 'ko' }
-      : { id: post.id, data: post.data, href: `/blog/${post.id}/`, lang: 'en' };
-  });
+const visible = ({ data }: { data: { draft: boolean } }) => import.meta.env.DEV || !data.draft;
+const [posts, translations, threads, comics] = await Promise.all([
+  getCollection('blog', visible), getCollection('blogKo', visible), getCollection('threads', visible), publishedComics(),
+]);
+const translated = new Map(translations.map(post => [post.id, post]));
+function journal(post: typeof posts[number]) {
+  const translation = ko && translated.get(post.id);
+  return {
+    data: translation ? translation.data : post.data,
+    lang: translation ? 'ko' : 'en',
+    href: localize(`/blog/${post.id}/`, translation ? 'ko' : 'en'),
+  };
+}
+// The island is deployed by a separate repository, even during local previews.
+const playURL = new URL('/nixchan/island/', Astro.site);
+const islandPost = posts.find(post => post.id === 'nixchan-island-one-question-no-physics-engine');
+const islandComic = comics.find(comic => comicSlug(comic.id) === 'nixchan-island-one-question');
+const comicPath = (id: string) => at(`/comics/${comicSlug(id)}/`);
+const latest = threads.sort((a,b) => +b.data.pubDate - +a.data.pubDate || a.id.localeCompare(b.id)).slice(0, 2);
+const notes = posts.sort((a,b) => +b.data.pubDate - +a.data.pubDate).slice(0, comics.length ? 2 : 3).map((post,i) => {
+  const entry = journal(post);
+  return { ...entry, data: {title: entry.data.title, pubDate: entry.data.pubDate}, kind: labels.journal, image: entry.data.heroImage ?? post.data.heroImage ?? (i ? coffee : math) };
+});
+const [comic] = comics;
+if (comic) notes.push({
+  data: {title: comic.data.title, pubDate: comic.data.pubDate}, lang: comic.data.lang, href: comicPath(comic.id), kind: t.comic,
+  image: comic.data.cover ?? comic.data.pages[0].src,
+});
 
-// Busier projects stand taller, on a square-root scale so one huge month doesn't flatten the rest.
-const MAX_RISE = 150;
-const picks = (await featuredProjects(3)).sort((a, b) => a.commits - b.commits);
-const roots = picks.map((p) => Math.sqrt(p.commits));
-const low = Math.min(...roots);
-const span = Math.max(...roots) - low;
-const skyline = picks.map((pick, i) => ({ ...pick, rise: span > 0 ? Math.round(((roots[i] - low) / span) * MAX_RISE) : 0 }));
-
-// Where the top of each glyph sits inside its box, as a fraction of the box height.
-const letters = [
-  { char: 'j', seat: 0.185 },
-  { char: 'i', seat: 0.185, breakAfter: true },
-  { char: 'h', seat: 0.153, phone: true },
-  { char: 'o', seat: 0.404 },
-  { char: 'o', seat: 0.404, start: true },
-];
-const hanging = [22, 74, 44];
-const dateLabel = dateFormat(lang);
+// CSS selects the active theme before the browser downloads the illustration.
+const [light, dusk, dark] = await Promise.all([day, sunset, night].map(src => getImage({ src, format: 'webp', quality: 86 })));
 ---
 <!doctype html>
 <html lang={lang}>
-  <head>
-    <BaseHead title={t.title} description={t.description} locale={ogLocale(lang)} alternates={pairAlternates('/')} />
-  </head>
+  <head><BaseHead title={t.title} description={t.description} locale={ogLocale(lang)} alternates={pairAlternates('/')} /></head>
   <body>
     <Header />
-    <main>
-      <section class="hero wrap" aria-label={t.intro}>
-        <h1 class="word" aria-label="Jihoo">
-          {letters.map(({ char, seat, start, phone, breakAfter }) => (
-            <Fragment>
-              <span class="letter" aria-hidden="true" data-nix-perch data-nix-along="0.5" data-nix-seat={seat} data-nix-start={start ? '' : undefined} data-nix-phone={phone ? '' : undefined}>{char}</span>
-              {breakAfter && <span class="word-break" aria-hidden="true"></span>}
-            </Fragment>
-          ))}<span class="dot" aria-hidden="true">.</span>
-        </h1>
-        <span class="plank hero-plank"></span>
-        <div class="intro">
-          <p>{t.hello}</p>
-          <div class="keys">
-            <a class="button primary" href={localize('/about/', lang)}>{t.more}</a>
-            <a class="button secondary" href={localize('/blog/', lang)}>{t.read}</a>
+    <main class="wrap">
+      <section class="studio" style={`--day:url("${light.src}");--sunset:url("${dusk.src}");--night:url("${dark.src}")`}>
+        <div class="room" aria-hidden="true"></div>
+        <div class="welcome">
+          <h1 aria-label="Jihoo">jihoo<span>.</span>
+            <svg viewBox="0 0 62 58" aria-hidden="true"><path d="M21 0Q24 21 42 24Q24 27 21 48Q18 27 0 24Q18 21 21 0M50 29Q51 41 62 43Q51 45 50 57Q48 45 38 43Q48 41 50 29"/></svg>
+          </h1>
+          <p class="hello">{t.hello}</p>
+          <p class="intro">{t.intro}</p>
+          <div class="actions">
+            <a href={at('/projects/')}><Icon name="folder" size={18} />{t.projects}</a>
+            <a href={at('/blog/')}><Icon name="book" size={18} />{t.read}</a>
           </div>
         </div>
       </section>
 
-      <section class="space wrap" aria-labelledby="space-title">
-        <div class="art"><Image src={thinkingArt} alt={t.spaceArt} width={600} /></div>
-        <div class="space-text">
-          <h2 id="space-title" class="display">{t.spaceTitle}<span class="period">.</span></h2>
-          <p>{t.spaceText}</p>
-          <a class="text-link" href={localize('/about/', lang)}>{t.know} <span aria-hidden="true">→</span></a>
-        </div>
-      </section>
-
-      <section class="builds wrap" aria-labelledby="projects-title">
-        <div class="builds-head">
-          <h2 id="projects-title" class="display">{t.builds}<span class="period">.</span></h2>
-          {span > 0 && (ko
-            ? <p><span class="cap-wide">높을수록</span><span class="cap-narrow">길수록</span> 최근 {ACTIVITY_DAYS}일 동안 더 바빴던 프로젝트예요.</p>
-            : <p><span class="cap-wide">Taller</span><span class="cap-narrow">Longer</span> means busier in the last {ACTIVITY_DAYS} days.</p>)}
-          <a class="text-link" href={localize('/projects/', lang)}>{t.allProjects} <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="skyline">
-          {skyline.map(({ data, commits, rise }, i) => (
-            <div class="stand" style={`--rise:${rise}px;--busy:${(rise / MAX_RISE).toFixed(3)}`} data-nix-perch data-nix-along="0.95" data-nix-phone={i === skyline.length - 1 ? '' : undefined}>
-              <ProjectCard project={data} commits={commits} lang={lang} />
+      <section aria-labelledby="desk">
+        <h2 id="desk"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2Q18 2 21 10L30 12Q31 13 24 20L25 29Q24 31 16 26L7 30Q5 29 8 20L2 13Q1 11 11 10Z"/></svg>{t.lately}</h2>
+        <div class="desk">
+          <article class="feature">
+            <a class="snapshot" href={playURL} aria-label={t.island}><Image src={island} alt="" width={640} /></a>
+            <div class="details">
+              <span class="label"><Icon name="game" />{t.pick}</span>
+              <h3>{t.island}</h3>
+              <p>{t.explore}</p>
+              <div class="choices">
+                <a href={playURL}><Icon name="play" size={13} />{t.play}</a>
+                {islandPost && <a href={journal(islandPost).href}>{t.story}</a>}
+                {islandComic && <a href={comicPath(islandComic.id)}>{t.comic}</a>}
+              </div>
             </div>
-          ))}
+          </article>
+          {latest.length > 0 && (
+            <aside>
+              <div class="row">
+                <h3><Icon name="pen" />{t.threads}</h3>
+                <a href={at('/threads/')}>{t.all}<Icon name="arrow" size={16} /></a>
+              </div>
+              {latest.map(({ id, data }) => (
+                <a class="thread" href={at('/threads/') + '#note-' + encodeURIComponent(id)}>
+                  <time datetime={data.pubDate.toISOString()}>{date.format(data.pubDate)}</time>
+                  <span lang={data.title ? data.lang : lang}>{data.title ?? t.untitled}</span>
+                </a>
+              ))}
+            </aside>
+          )}
         </div>
-        <span class="plank builds-plank"></span>
       </section>
 
-      <section class="notes wrap" aria-labelledby="notes-title">
-        <div class="notes-head">
-          <h2 id="notes-title" class="display">{t.notes}<span class="period">.</span></h2>
-          <a class="text-link" href={localize('/blog/', lang)}>{t.all} <span aria-hidden="true">→</span></a>
-        </div>
-        <span class="plank" data-nix-perch data-nix-along="0.97" data-nix-phone></span>
-        <div class="hung">
-          {recentPosts.map((post, i) => (
-            <a class="sheet" style={`--drop:${hanging[i % hanging.length]}px`} href={post.href} lang={post.lang}>
-              <span class="sheet-meta">
-                <time datetime={post.data.pubDate.toISOString()}>{dateLabel.format(post.data.pubDate)}</time>
-                {ko && post.lang === 'en' && <span class="sheet-lang" lang="ko">{t.english}</span>}
-              </span>
-              <h3>{post.data.title}</h3>
-              <p>{post.data.description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
+      <Shelf lang={lang} posts={posts.map(post => ({id: post.id, href: journal(post).href}))} />
+      {notes.length > 0 && (
+        <section aria-labelledby="recent">
+          <div class="row">
+            <h2 id="recent"><Icon name="book" size={30}/>{t.notes}</h2>
+            <a href={at('/blog/')}>{labels.journal}<Icon name="arrow" size={16}/></a>
+          </div>
+          <div class="notes" data-nix-perch data-nix-phone data-nix-along="0.72">
+            {notes.map(({ data, kind, image, href, lang: original }) => (
+              <a class="print" href={href}>
+                <Image src={image} alt="" width={640} />
+                <span class="meta">{kind} · {date.format(data.pubDate)} {original !== lang && (original === 'ko' ? ' · 한국어' : ' · EN')}</span>
+                <h3 lang={original}>{data.title}</h3>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       <NixChan perch="[data-nix-perch]" travel />
     </main>
     <Footer />
   </body>
 </html>
 <style>
-  main { position: relative; overflow: clip; }
-  section h2 { font-size: clamp(36px, 5vw, 60px); margin: 0; }
-
-  .hero { --word: min(29vw, 335px); isolation: isolate; padding-top: clamp(90px, 9vw, 120px); }
-  .word {
-    display: flex;
-    justify-content: space-between;
-    margin: 0;
-    padding-inline: 2%;
-    font-size: var(--word);
-    line-height: 1;
-    color: var(--letter);
-    text-shadow: .006em .006em 0 var(--letter-side), .012em .012em 0 var(--letter-side), .018em .018em 0 var(--letter-side), .024em .024em 0 var(--letter-side);
-  }
-  .letter { display: block; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
-  .letter:hover { transform: translateY(-2.5%); }
-  .dot { color: var(--star); text-shadow: none; }
-  .word-break { display: none; }
-  .cap-narrow { display: none; }
-  .hero-plank { position: relative; z-index: -1; margin-top: calc(var(--word) * -.057); }
-  .intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; margin-top: 30px; padding-left: calc(var(--word) * .36); }
-  .intro p { margin: 0; max-width: 34em; font-size: clamp(18px, 2vw, 23px); font-weight: 700; line-height: 1.45; }
-  .keys { display: flex; flex-wrap: wrap; gap: 12px; flex: none; padding-top: 4px; }
-
-  .space { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(36px, 7vw, 90px); align-items: center; padding-top: clamp(90px, 11vw, 140px); }
-  .space p { margin: 20px 0 22px; max-width: 36em; color: var(--muted); font-size: 18px; font-weight: 600; }
-
-  .builds { position: relative; padding-top: clamp(90px, 11vw, 140px); }
-  .builds-head { position: absolute; left: 0; width: 66%; }
-  .builds-head p { margin: 8px 0 12px; color: var(--muted); font-weight: 700; }
-  .skyline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 20px; padding-top: 210px; }
-  .stand { display: flex; min-height: calc(250px + var(--rise)); }
-  .stand :global(.project-card) { flex: 1; border-radius: 16px 16px 0 0; box-shadow: none; }
-  .stand :global(.project-card:hover) { transform: none; box-shadow: none; }
-  .stand:hover { transform: translateY(-5px); }
-  .stand { transition: transform .15s; }
-  .stand :global(.card-top) { justify-content: flex-start; flex-wrap: wrap; gap: 6px 14px; padding-right: calc(var(--nix-w) * .6); }
-
-  /* The heading already keeps Nixchan's headroom above the plank, so the section needs little of its own. */
-  .notes { padding-top: clamp(40px, 5vw, 70px); padding-bottom: 150px; }
-  .notes-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; min-height: var(--nix-above); padding-bottom: 14px; padding-right: calc(var(--nix-w) + 50px); }
-  .hung { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 20px; }
-  .sheet {
+  main {
     position: relative;
-    display: block;
-    margin-top: var(--drop);
-    padding: 22px;
-    background: var(--surface);
-    border-radius: 6px;
-    box-shadow: 0 16px 24px -14px var(--shadow);
-    transform-origin: 50% calc(var(--drop) * -1);
+    --nix-w: clamp(54px, 6vw, 74px);
+    --lift: 0 6px 18px #33266e0c, 0 2px 3px #33266e08;
+    padding-bottom: 100px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
-  .sheet::before, .sheet::after { content: ''; position: absolute; bottom: 100%; width: 2px; height: var(--drop); background: var(--string); }
-  .sheet::before { left: 16%; }
-  .sheet::after { right: 16%; }
-  .sheet:hover { animation: sheet-swing 1s ease-in-out; }
-  .sheet-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--accent); font-size: 13px; font-weight: 800; }
-  .sheet-lang { font-size: 11px; background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
-  .sheet:lang(ko), .intro:lang(ko), .space:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
-  .sheet h3 { margin: 6px 0 8px; font-size: 21px; font-weight: 900; line-height: 1.25; }
-  .sheet p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-  @keyframes sheet-swing {
-    0%, 100% { transform: rotate(0); }
-    25% { transform: rotate(1.3deg); }
-    60% { transform: rotate(-.9deg); }
-    85% { transform: rotate(.35deg); }
+  .studio {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: clamp(380px, 36vw, 450px);
+    background: #e5e2ff;
+    border-radius: 32px;
+    box-shadow: var(--lift);
   }
-
-  /* Phones get their own composition: the wordmark stacks so it can stay huge. */
+  :global([data-time=night]) .studio { background: #232044; }
+  .room {
+    position: absolute;
+    inset: 0 0 0 28%;
+    z-index: -1;
+    background: var(--day) center right / cover;
+    mask-image: linear-gradient(90deg, transparent, #000 30%);
+  }
+  :global([data-time=day][data-sunset]) .studio { background: #ffe4eb; }
+  :global([data-time=day][data-sunset]) .room { background-image: var(--sunset); }
+  :global([data-time=night]) .room { background-image: var(--night); }
+  .welcome { padding: 32px 0 38px 6%; }
+  h1 { font-size: clamp(92px, 10vw, 128px); margin: 0 0 .2em; line-height: 1; position: relative; width: fit-content; color: var(--letter); letter-spacing: -.025em; text-shadow: .02em .035em 0 #9486ec63; }
+  h1 span { color: #ffba37; text-shadow: none; }
+  h1 svg { position: absolute; width: .42em; top: .02em; right: -.26em; fill: #ffbf3e; transform: rotate(10deg); }
+  p { margin: 0; }
+  .hello { font-size: clamp(22px, 2.05vw, 27px); font-weight: 900; letter-spacing: -.035em; }
+  .intro { white-space: pre-line; margin-top: 6px; font-size: clamp(15px, 1.35vw, 17px); font-weight: 600; line-height: 1.65; color: var(--muted); }
+  .actions, .choices, .row, h2, aside h3, .label, .row a, .actions a, .choices a { display: flex; align-items: center; gap: 9px; }
+  .actions { margin-top: 26px; gap: 12px; }
+  .actions a, .choices a { border-radius: 13px; font-weight: 800; transition: transform .18s; }
+  .actions a { background: var(--surface); padding: 13px 21px; font-size: 15px; box-shadow: 0 3px 0 #71699835; }
+  .actions a:first-child, .choices a:first-child { background: var(--btn-bg); color: var(--btn-ink); }
+  .actions a:hover, .choices a:hover, .print:hover { transform: translateY(-3px); }
+  h2 { margin: 0; font-size: clamp(25px, 2.55vw, 32px); line-height: 1.3; font-weight: 900; letter-spacing: -.04em; gap: 12px; }
+  #desk { margin: 44px 0 22px; }
+  #desk svg { width: 30px; fill: #ffcf61; stroke: #da9020; stroke-width: 1.7; transform: rotate(-13deg); }
+  .desk { display: grid; grid-template-columns: 1.65fr 1fr; gap: 26px; }
+  .feature, aside, .print { background: var(--surface); box-shadow: var(--lift); border-radius: 22px; border: 1px solid var(--line); }
+  .feature { display: grid; grid-template-columns: 45% 1fr; align-items: center; padding: 18px; gap: clamp(18px, 2vw, 30px); }
+  .feature:only-child { grid-column: 1/-1; }
+  .snapshot { display: block; position: relative; align-self: stretch; }
+  .snapshot img { position: absolute; width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
+  .details { padding: 6px 0; }
+  .label { font-size: 14px; font-weight: 800; color: var(--accent); gap: 7px; }
+  h3 { font-size: 21px; line-height: 1.35; font-weight: 900; margin: 0; letter-spacing: -.03em; }
+  .details h3 { margin: 9px 0 6px; font-size: clamp(23px, 2.1vw, 27px); }
+  .details p { font-size: 15px; color: var(--muted); font-weight: 600; max-width: 31ch; }
+  .choices { margin-top: 18px; gap: 6px; flex-wrap: wrap; }
+  .choices a { font-size: 14px; padding: 8px 13px; background: var(--accent-soft); border-radius: 10px; gap: 5px; }
+  aside { position: relative; padding: 26px 28px 20px; background: #fff9e6; border-color: #eedfb7; }
+  :global([data-time=night]) aside { background: #342f42; border-color: #57485a; }
+  aside::before, .print::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -10px; width: 86px; height: 22px; transform: translateX(-50%) rotate(-5deg); background: repeating-linear-gradient(120deg, #ffcc64bb 0 7px, #ffdf89bb 7px 14px); }
+  .row { justify-content: space-between; }
+  .row a { flex: none; font-size: 14px; font-weight: 800; color: var(--accent); gap: 5px; }
+  .row a:hover, .thread:hover span { text-decoration: underline; text-underline-offset: 4px; }
+  .thread { display: grid; gap: 2px; font-size: 16px; font-weight: 700; line-height: 1.5; padding: 15px 0; }
+  .thread + .thread { border-top: 1px dashed var(--line); padding-bottom: 0; }
+  time, .meta { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 26px; margin-top: 36px; }
+  .print { position: relative; padding: 14px 14px 24px; border-radius: 9px; transition: transform .18s; }
+  .print:nth-child(2)::before { background: #a8dcd5ce; transform: translateX(-50%) rotate(4deg); }
+  .print:nth-child(3)::before { background: #beb0ffd6; }
+  .print img { width: 100%; display: block; aspect-ratio: 1.55; object-fit: cover; object-position: 50% 34%; border-radius: 5px; }
+  .meta { display: block; margin: 18px 7px 8px; color: var(--accent); }
+  .print h3 { margin: 0 7px; }
+  @media (max-width: 1050px) {
+    .desk { gap: 16px; }
+    .feature { grid-template-columns: 38% 1fr; padding: 14px; }
+    .choices a { padding: 8px 10px; }
+    aside { padding-inline: 20px; }
+    .welcome { padding-left: 4%; }
+    .room { inset-inline-start: 32%; background-position: 60% center; }
+  }
+  @media (min-width: 851px) and (max-width: 1050px) {
+    .actions a { padding: 12px 14px; font-size: 14px; }
+    .room { mask-image: linear-gradient(90deg, transparent 7%, #000 34%); }
+    aside h3 { font-size: 18px; }
+    .row a { font-size: 13px; }
+  }
   @media (max-width: 850px) {
-    .hero { --word: min(43vw, 270px); padding-top: 34px; }
-    .word { flex-wrap: wrap; justify-content: flex-end; padding-inline: 0; }
-    .word-break { display: block; flex-basis: 100%; height: 0; }
-    .letter:nth-of-type(n + 4), .dot { margin-top: -.16em; }
-    .hero-plank { height: 12px; }
-    .intro { flex-direction: column; gap: 20px; margin-top: 24px; padding-left: 0; }
-    .intro p { font-size: 20px; }
-    .keys { width: 100%; }
-    .keys .button { flex: 1 1 0; justify-content: center; white-space: nowrap; padding-inline: 12px; }
-
-    .space { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px 22px; align-items: start; padding-top: 76px; }
-    .space-text { display: contents; }
-    .space h2 { grid-column: 1 / -1; grid-row: 1; }
-    .space p { grid-column: 1; grid-row: 2; margin: 0; font-size: 16.5px; }
-    .space .art { grid-column: 2; grid-row: 2 / span 2; margin-top: 8px; }
-    .space .text-link { grid-column: 1; grid-row: 3; justify-self: start; }
-
-    .builds { padding-top: 84px; }
-    .builds-head { position: static; width: auto; padding-right: calc(var(--nix-w) + 6px); }
-    .builds-head p { font-size: 15px; line-height: 1.35; }
-    .cap-wide { display: none; }
-    .cap-narrow { display: inline; }
-    .builds-plank { display: none; }
-    /* Busiest first, and longer rather than taller, so the steps survive one column. */
-    .skyline { display: flex; flex-direction: column-reverse; gap: 16px; padding-top: 12px; }
-    .stand { min-height: 0; width: calc(74% + var(--busy) * 26%); }
-    .stand:hover { transform: none; }
-    .stand :global(.project-card) { border-radius: 16px; box-shadow: 0 6px 0 var(--edge); padding: 22px; }
-    .stand :global(.project-card:hover) { box-shadow: 0 6px 0 var(--edge); }
-    .stand :global(.card-top) { padding-right: calc(var(--nix-w) * .95); }
-
-    .notes { padding-top: 76px; padding-bottom: 90px; }
-    .notes-head { flex-direction: column; align-items: start; justify-content: end; padding-right: calc(var(--nix-w) + 10px); }
-    .hung { grid-template-columns: 1fr; gap: 0; }
-    .sheet { --drop: 26px !important; transform-origin: 50% -26px; }
-    .sheet:nth-child(odd) { margin-right: 9%; }
-    .sheet:nth-child(even) { margin-left: 9%; }
+    .studio { flex-direction: column; align-items: stretch; border-radius: 22px; }
+    .room { position: relative; inset: auto; aspect-ratio: 2.15; background-size: 116% auto; background-position: 100% 42%; mask-image: linear-gradient(0deg, transparent, #000 18%); }
+    .welcome { padding: 0 20px 26px; text-align: center; margin-top: -16px; }
+    h1 { font-size: 74px; margin: 0 auto 12px; }
+    .intro { font-size: 15px; }
+    .actions { justify-content: center; margin-top: 18px; }
+    .actions a { padding: 12px 16px; font-size: 14px; }
+    .desk, .notes { grid-template-columns: 1fr; gap: 28px; }
+    .feature { grid-template-columns: 45% 1fr; }
+    #desk { margin: 32px 0 18px; }
+    .notes { margin-top: 42px; }
+    .print img { aspect-ratio: 2; }
+    .print h3 { font-size: 19px; }
+    main { padding-bottom: 64px; }
   }
-  @media (prefers-reduced-motion: reduce) { .sheet:hover { animation: none; } .letter:hover, .stand:hover { transform: none; } }
+  @media(max-width: 520px) {
+    .room { aspect-ratio: 1.65; }
+    .notes { margin-top: 76px; }
+    .feature { grid-template-columns: 1fr; gap: 10px; }
+    .details { padding-inline: 8px; }
+    .snapshot { aspect-ratio: 1.85; }
+    .actions { gap: 8px; }
+    .actions a { padding: 11px 10px; gap: 6px; font-size: 13px; }
+    .welcome { padding-inline: 8px; }
+    .intro { font-size: 14px; white-space: normal; text-wrap: balance; }
+    .intro:lang(ko) { white-space: pre-line; }
+    h2 { font-size: 22px; gap: 6px; }
+  }
+  @media(prefers-reduced-motion: reduce) {
+    .actions a:hover, .choices a:hover, .print:hover { transform: none; }
+  }
 </style>

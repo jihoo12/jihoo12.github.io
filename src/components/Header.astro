@@ -1,11 +1,12 @@
 ---
 import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
 import face from '../assets/nixchan/nixchan-avatar.png';
 import { type Lang, localize, nav, unlocalize, urlLang } from '../i18n';
 
 interface Props {
-	/** Where the language sign leads. Defaults to this page in the other language. */
-	alternate?: string;
+  /** Where the language link leads. Defaults to this page in the other language. */
+  alternate?: string;
 }
 const lang = urlLang(Astro.url);
 const other: Lang = lang === 'ko' ? 'en' : 'ko';
@@ -14,193 +15,112 @@ const current = unlocalize(Astro.url.pathname);
 const alternate = Astro.props.alternate ?? localize(current, other);
 const at = (href: string) => localize(href, lang);
 const links = [
-	{ label: t.home, href: at('/'), active: current === '/', drop: 26 },
-	{ label: t.projects, href: at('/projects/'), active: current.startsWith('/projects'), drop: 44 },
-];
-// The writing hangs from one sign: its own signs dangle beneath it, each from the one above.
-const writing = [
-	{ label: t.journal, href: at('/blog/'), active: current.startsWith('/blog') || current.startsWith('/papers') },
-	{ label: t.comics, href: at('/comics/'), active: current.startsWith('/comics') },
-	{ label: t.threads, href: at('/threads/'), active: current.startsWith('/threads') },
-];
-const writingActive = writing.some((link) => link.active);
-const after = [
-	{ label: t.about, href: at('/about/'), active: current.startsWith('/about'), drop: 36 },
-	// The character profile is on Nixchan's own site (github.com/jihoo12/nixchan).
-	{ label: t.nixchan, href: lang === 'ko' ? '/nixchan/ko/about/' : '/nixchan/about/', active: false, drop: 24 },
+  [t.home, '/'], [t.projects, '/projects/'], [t.journal, '/blog/'],
+  [t.comics, '/comics/'], [t.threads, '/threads/'], [t.about, '/about/'],
 ];
 ---
 <div class="snowfall" aria-hidden="true"><i></i><i></i></div>
-<header class="signs wrap">
-	<a class="sign brand" style="--drop:30px" href={localize('/', lang)} aria-label={t.homeLabel}><span class="snow" aria-hidden="true"></span><Image class="brand-mark" src={face} alt="" width={64} height={64} loading="eager" /><span class="brand-word">jihoo<span class="period">.</span></span></a>
-	<nav aria-label={t.main}>
-		{links.map((link) => (
-			<a class:list={['sign', { active: link.active, 'home-link': link.href === localize('/', lang) }]} style={`--drop:${link.drop}px`} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
-		))}
-		<div class="group" data-group style="--drop:20px">
-			<button class:list={['sign', 'group-sign', { active: writingActive }]} type="button" aria-expanded="false" aria-controls="writing-signs"><span class="snow" aria-hidden="true"></span>{t.writing}<span class="caret" aria-hidden="true">▾</span></button>
-			<div class="dangle" id="writing-signs">
-				{writing.map((link) => (
-					<a class:list={['sign', 'sub', { active: link.active }]} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
-				))}
-			</div>
-		</div>
-		{after.map((link) => (
-			<a class:list={['sign', { active: link.active }]} style={`--drop:${link.drop}px`} href={link.href} aria-current={link.active ? 'page' : undefined}><span class="snow" aria-hidden="true"></span>{link.label}</a>
-		))}
-	</nav>
-	<div class="right">
-		<a class="sign three-d" style="--drop:34px" href="/nixchan/experimental/" aria-label={t.threeDLabel}><span class="snow" aria-hidden="true"></span>{t.threeD}</a>
-		<a class="sign github" style="--drop:22px" href="https://github.com/jihoo12" target="_blank" rel="noopener noreferrer"><span class="snow" aria-hidden="true"></span>GitHub ↗</a>
-		<a class="sign lang" style="--drop:30px" href={alternate} hreflang={other} lang={other} aria-label={t.switchLabel} data-lang={other}><span class="snow" aria-hidden="true"></span>{t.switchTo}</a>
-		<button class="sign clock" style="--drop:40px" type="button" data-clock aria-label={t.clock}><span class="snow" aria-hidden="true"></span><span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span></button>
-	</div>
+<header class="site-head wrap">
+  <a class="brand" href={at('/')} aria-label={t.homeLabel}>
+    <Image src={face} alt="" width={80} height={80} loading="eager" />
+    <span>jihoo<span class="period">.</span></span>
+  </a>
+  <nav id="main-nav" aria-label={t.main}>
+    {links.map(([label, path]) => (
+      <a href={at(path)} aria-current={(path === '/' ? current === '/' : current.startsWith(path) || current === path.slice(0, -1) || (path === '/blog/' && current.startsWith('/papers/'))) ? 'page' : undefined}>{label}</a>
+    ))}
+    <a href={new URL(lang === 'ko' ? '/nixchan/ko/about/' : '/nixchan/about/', Astro.site)}>{t.nixchan} ↗</a>
+  </nav>
+  <div class="tools">
+    <a class="github" href="https://github.com/jihoo12" aria-label="GitHub" title="GitHub">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.54-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.41-1.3.76-1.6-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 0Z"/></svg>
+    </a>
+    <a class="path" href={new URL('/nixchan/experimental/', Astro.site)} title={t.threeDLabel} aria-label={t.threeDLabel}><Icon name="cube" size={18} /> 3D</a>
+    <a class="lang" href={alternate} hreflang={other} lang={other} aria-label={t.switchLabel} data-lang={other}><Icon name="globe" size={17} />{t.switchTo}</a>
+    <button class="clock" type="button" data-clock aria-label={t.clock} title={t.clock}>
+      <span class="sun"><Icon name="sun" /></span><span class="moon"><Icon name="moon" /></span>
+    </button>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="main-nav" aria-label={t.main}>
+      <Icon name="menu" /><Icon name="close" />
+    </button>
+  </div>
 </header>
 <script>
-	// The language the site's read in is remembered, for the pages with no /ko/ of their own (the
-	// island and its games, island/lang.ts): reading a Korean page remembers Korean (BaseHead), and
-	// pressing the language sign remembers whichever it leads to.
-	document.querySelector<HTMLAnchorElement>('.sign.lang')?.addEventListener('click', (e) => {
-		try {
-			localStorage.setItem('lang', (e.currentTarget as HTMLAnchorElement).dataset.lang ?? 'en');
-		} catch {
-			// It just won't be remembered.
-		}
-	});
+  // The language the site's read in is remembered, for the pages with no /ko/ of their own (the
+  // island and its games, island/lang.ts): reading a Korean page remembers Korean (BaseHead), and
+  // pressing the language link remembers whichever it leads to.
+  document.querySelector<HTMLAnchorElement>('.lang[data-lang]')?.addEventListener('click', (e) => {
+    try {
+      localStorage.setItem('lang', (e.currentTarget as HTMLAnchorElement).dataset.lang ?? 'en');
+    } catch {
+      // It just won't be remembered.
+    }
+  });
 
-	const button = document.querySelector<HTMLButtonElement>('[data-clock]');
-	button?.addEventListener('click', () => {
-		const next = document.documentElement.dataset.time === 'night' ? 'day' : 'night';
-		document.documentElement.dataset.time = next;
-		try {
-			localStorage.setItem('time', next);
-		} catch {
-			// The choice just won't be remembered.
-		}
-		window.dispatchEvent(new Event('site-time'));
-	});
+  const button = document.querySelector<HTMLButtonElement>('[data-clock]');
+  button?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.time === 'night' ? 'day' : 'night';
+    document.documentElement.dataset.time = next;
+    try {
+      localStorage.setItem('time', next);
+    } catch {
+      // The choice just won't be remembered.
+    }
+    window.dispatchEvent(new Event('site-time'));
+  });
 
-	// The writing sign opens on a press (and on hover, in the styles); a press elsewhere or Escape lets it go.
-	const group = document.querySelector<HTMLElement>('[data-group]');
-	const toggle = group?.querySelector<HTMLButtonElement>('.group-sign');
-	const setOpen = (open: boolean) => toggle?.setAttribute('aria-expanded', String(open));
-	toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-	document.addEventListener('click', (e) => {
-		if (group && !group.contains(e.target as Node)) setOpen(false);
-	});
-	group?.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape') {
-			setOpen(false);
-			toggle?.focus();
-		}
-	});
+  const header = document.querySelector<HTMLElement>('.site-head')!;
+  const menu = header.querySelector<HTMLButtonElement>('.menu')!;
+  const nav = header.querySelector('nav')!;
+  function setOpen(open: boolean) {
+    menu.setAttribute('aria-expanded', String(open));
+    header.classList.toggle('open', open);
+  }
+  menu.addEventListener('click', () => {
+    const open = !header.classList.contains('open');
+    setOpen(open);
+    if (open) nav.querySelector('a')?.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', (event) => {
+    if (!header.contains(event.target as Node)) setOpen(false);
+  });
+  header.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget as Node)) setOpen(false);
+  });
+  header.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.classList.contains('open')) {
+      setOpen(false);
+      menu.focus();
+    }
+  });
 </script>
 <style>
-	.signs { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; position: relative; z-index: 10; }
-	nav, .right { display: flex; align-items: flex-start; gap: 12px; }
-	.sign {
-		position: relative; display: inline-flex; align-items: center; gap: 8px;
-		--hang: var(--drop);
-		margin-top: var(--hang); padding: 8px 15px; border: 0; border-radius: 9px;
-		background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 15px; font-weight: 800;
-		box-shadow: 0 4px 0 var(--edge); cursor: pointer;
-		transform-origin: 50% calc(var(--hang) * -1);
-	}
-	.sign::before, .sign::after {
-		content: ''; position: absolute; bottom: 100%; width: 2px; height: var(--hang); background: var(--string);
-	}
-	.sign::before { left: 22%; }
-	.sign::after { right: 22%; }
-	.sign:hover { animation: swing .9s ease-in-out; }
-	.sign.active { background: var(--star); color: #1c1a3e; box-shadow: 0 4px 0 #b98c22; }
-	.brand { padding: 7px 14px 7px 7px; }
-	.brand-word { font-family: var(--display); font-size: 21px; font-weight: 400; line-height: 1; }
-	.brand-mark { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-	.lang { height: 40px; padding: 0 13px; font-size: 14px; color: var(--accent); }
-	/* The 3D page is for computers, so only they get a sign to it. */
-	.three-d { display: none; height: 40px; padding: 0 13px; font-size: 14px; color: var(--accent); }
-	@media (hover: hover) and (pointer: fine) and (min-width: 981px) {
-		.three-d { display: inline-flex; }
-	}
-	.clock { width: 42px; height: 40px; justify-content: center; padding: 0; font-size: 20px; color: var(--accent); }
-	.moon { display: none; }
-	:global(:root[data-time='night']) .sun { display: none; }
-	:global(:root[data-time='night']) .moon { display: inline; }
-	/* The writing sign and the signs that dangle from it. */
-	.group { position: relative; }
-	.group-sign { --hang: var(--drop); }
-	.caret { font-size: 11px; transition: transform .2s; }
-	.dangle {
-		position: absolute; top: 100%; left: 50%; z-index: 20;
-		display: flex; flex-direction: column; align-items: center;
-		translate: -50% -6px; opacity: 0; visibility: hidden; pointer-events: none;
-		transition: translate .25s cubic-bezier(.3, 1.6, .5, 1), opacity .15s, visibility 0s .25s;
-	}
-	.sub { --hang: 12px; white-space: nowrap; }
-	.group-sign[aria-expanded='true'] + .dangle, .group:has(.sub:focus-visible) .dangle {
-		translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s;
-	}
-	.group-sign[aria-expanded='true'] .caret { transform: rotate(180deg); }
-	@media (hover: hover) and (pointer: fine) {
-		.group:hover .dangle { translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
-		.group:hover .caret { transform: rotate(180deg); }
-	}
-
-	/* Winter: snow settles on every sign, and shaking one knocks a little off. */
-	.snow { display: none; }
-	:global(:root[data-season='winter']) .snow {
-		display: block; position: absolute; left: 3px; right: 3px; bottom: calc(100% - 3px); height: 8px; pointer-events: none;
-		background: var(--snow-cap) repeat-x left bottom / 40px 8px;
-		border-radius: 6px 6px 0 0;
-		filter: drop-shadow(0 1px 0 rgba(28, 26, 62, .12));
-	}
-	.snow::before, .snow::after {
-		content: ''; position: absolute; top: 2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: 0;
-		box-shadow: 5px 3px 0 -1px #fff, -3px 6px 0 -1px #fff;
-	}
-	.snow::before { left: -2px; }
-	.snow::after { right: -2px; }
-	.sign:hover > .snow::before { animation: crumb .9s ease-in forwards; }
-	.sign:hover > .snow::after { animation: crumb .9s .12s ease-in forwards; }
-	@keyframes crumb {
-		0% { opacity: 1; transform: translateY(0); }
-		100% { opacity: 0; transform: translateY(34px); }
-	}
-
-	@keyframes swing {
-		0%, 100% { transform: rotate(0); }
-		25% { transform: rotate(2.6deg); }
-		60% { transform: rotate(-1.8deg); }
-		85% { transform: rotate(.7deg); }
-	}
-	@media (max-width: 980px) {
-		.github { display: none; }
-		.home-link { display: none; }
-		nav, .right { gap: 8px; }
-		.signs { gap: 8px; }
-		.sign { padding: 8px 12px; font-size: 15px; }
-		.brand { padding: 5px; }
-		.brand-word { display: none; }
-		.brand-mark { width: 32px; height: 32px; }
-		.lang { height: 38px; padding: 0 11px; }
-		.clock { width: 40px; height: 38px; padding: 0; font-size: 19px; }
-	}
-	/* Too many signs for one string line on a phone: the tabs get their own row, hung from a plank. */
-	@media (max-width: 660px) {
-		.signs { flex-wrap: wrap; row-gap: 0; }
-		nav { order: 3; position: relative; flex: 0 0 100%; gap: 6px; margin-top: 18px; }
-		nav::before {
-			content: ''; position: absolute; z-index: 1; top: 0; left: -6px; right: -6px; height: 8px;
-			border-radius: 4px; background: var(--plank); box-shadow: 0 8px 14px -8px var(--shadow);
-		}
-		nav > .sign, .group-sign { --hang: calc(var(--drop) / 2 + 8px); flex: 1 1 0; justify-content: center; min-width: 0; padding: 8px 2px; font-size: clamp(11px, 3.2vw, 13px); }
-		.group { display: flex; flex: 1 1 0; min-width: 0; }
-		.caret { display: none; }
-		.sub { font-size: 13px; }
-		:global(:root[data-season='winter']) nav::after {
-			content: ''; position: absolute; z-index: 2; left: -4px; right: -4px; bottom: calc(100% - 3px); height: 7px;
-			background: var(--snow-cap) repeat-x left bottom / 40px 7px; border-radius: 6px 6px 0 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) { .sign:hover { animation: none; } .sign:hover > .snow::before, .sign:hover > .snow::after { animation: none; } .dangle { transition: none; } }
+  .site-head, .brand, nav, .tools, .tools a, button, .clock span { display: flex; align-items: center; }
+  .site-head { position: relative; z-index: 10; min-height: 86px; gap: 16px; justify-content: space-between; font-weight: 800; }
+  .brand { gap: 10px; font: 400 30px/1 var(--display); }
+  .brand img { width: 42px; height: 42px; border-radius: 50%; }
+  nav { gap: clamp(14px, 2.1vw, 32px); font-size: 16px; }
+  nav a { position: relative; padding: 10px 0; }
+  nav a[aria-current]::after { content: ''; position: absolute; inset: auto -3px 6px; height: 5px; background: var(--star); border-radius: 50%; transform: rotate(-4deg); }
+  nav a:hover, .tools a:hover { color: var(--accent); }
+  .tools { gap: 18px; font-size: 14px; }
+  .tools a { gap: 6px; min-height: 42px; }
+  button { justify-content: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); cursor: pointer; background: var(--surface); }
+  button:hover { background: var(--accent-soft); }
+  .clock .moon, .menu, .menu :global(svg:last-child), .open .menu :global(svg:first-child), :global([data-time=night]) .clock .sun { display: none; }
+  .open .menu :global(svg:last-child), :global([data-time=night]) .clock .moon { display: flex; }
+  @media(max-width: 1050px) {
+    .tools .path, .tools .github { display: none; }
+    nav { font-size: 14px; }
+  }
+  @media(max-width: 850px) {
+    .site-head { min-height: 70px; }
+    .brand { font-size: 24px; gap: 6px; }
+    .brand img { width: 35px; height: 35px; }
+    .tools { gap: 8px; }
+    .menu { display: flex; }
+    nav { display: none; position: absolute; inset: 100% 0 auto; padding: 16px; background: var(--surface); border-radius: 18px; box-shadow: 0 12px 32px var(--shadow); grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+    .open nav { display: grid; }
+    nav a { justify-self: start; }
+  }
 </style>

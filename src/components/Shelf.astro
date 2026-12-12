@@ -1,0 +1,119 @@
+---
+import { featuredProjects } from '../lib/projects';
+import { ACTIVITY_DAYS } from '../lib/activity';
+import { localize, type Lang } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props { lang: Lang; posts: {id: string; href: string}[] }
+const { lang, posts } = Astro.props;
+const ko = lang === 'ko';
+const active = await featuredProjects(3);
+const max = Math.sqrt(active[0]?.commits || 1);
+// A local checkout may have no GitHub session. These are selections, without activity claims.
+const projects = active.length ? active.map(({data, commits}) => ({
+  title: data.title, href: data.repo, text: data.tagline, homepage: data.homepage, language: data.language, commits,
+  rise: Math.round(46 * Math.sqrt(commits) / max),
+})) : [
+  { title: 'Shady', href: 'https://github.com/gloaming-dusk/shady', text: ko ? '작은 3D Wayland 컴포지터' : 'A small 3D Wayland compositor.' },
+  { title: 'Horn', href: 'https://github.com/jihoo12/Horn', text: ko ? '아주 큰 증명을 검증하는 작은 커널' : 'A tiny kernel for checking very large proofs.' },
+  { title: 'jihoo', href: 'https://github.com/jihoo-language/jihoo', text: ko ? '타입에 증명을 담는 프로그래밍 언어' : 'A programming language with dependent types.' },
+].map(book => ({ ...book, language: '', homepage: '', commits: 0, rise: 0 }));
+// Only offer a related post if it is available in this build.
+const articles: Record<string, string> = {
+  'jihoo-language/jihoo2': 'jihoo-ownership-without-lifetimes',
+  'jihoo-language/jihoo': 'why-three-chips-can-cross-a-triangle-in-jihoo',
+  'jihoo12/nixchan': 'nixchan-island-one-question-no-physics-engine',
+  'jihoo12/horn': 'horn-a-small-checker-for-big-proofs',
+  'jihoo12/asl': 'introducing-asl',
+  'gloaming-dusk/shady': 'shady-0-5-1-and-shady-shell-0-3-0',
+  'gloaming-dusk/shady-shell': 'shady-0-5-1-and-shady-shell-0-3-0',
+};
+// The two language repositories currently share a GitHub tagline.
+const summaries: Record<string, string> = {
+  'jihoo-language/jihoo2': ko ? '수명 표기 없이 소유권과 빌림을 검사하는 시스템 언어예요.' : 'A systems language with ownership and scoped borrows, without lifetime annotations.',
+  'jihoo-language/jihoo': ko ? '배열의 길이와 인덱스 범위를 타입으로 증명하는 프로그래밍 언어예요.' : 'A language for carrying proofs of array lengths and index bounds in types.',
+  'jihoo12/nixchan': ko ? '닉스쨩과 함께 섬과 하늘을 탐험하는 작은 three.js 세계예요.' : 'A little three.js world to explore with Nixchan, from the beach to the sky.',
+};
+const books = projects.map(project => {
+  const name = new URL(project.href).pathname.slice(1).toLowerCase();
+  const article = posts.find(post => post.id === articles[name]);
+  return {
+    ...project,
+    text: summaries[name] ?? project.text,
+    textLang: summaries[name] || !project.commits ? lang : 'en',
+    related: article && article.href + (name === 'jihoo-language/jihoo2' ? '#update-jihoo2' : ''),
+    website: /^https?:\/\//.test(project.homepage) ? project.homepage : undefined,
+  };
+});
+---
+<section aria-labelledby="shelf-title">
+  <div class="heading">
+    <h2 id="shelf-title"><Icon name="folder" size={29} />{ko ? '프로젝트 책장' : 'Project shelf'}</h2>
+    <a href={localize('/projects/',lang)}>{ko ? '모두 보기' : 'View all'}<Icon name="arrow" size={16}/></a>
+  </div>
+  <div class="books">
+    {books.map(({ title, href, text, textLang, language, commits, rise, related, website }, i) => (
+      <article class="book" data-nix-perch data-nix-phone={i === 0 ? '' : undefined}
+        data-nix-start={i === 1 ? '' : undefined} data-nix-along={i === 0 ? '0.88' : '0.52'} style={`--rise:${rise}px`}>
+        <div class="top">
+          <Icon name={(['cube','book','folder'] as const)[i]} size={24}/>
+          {language || 'GitHub'}
+        </div>
+        <h3>{title}</h3>
+        <p lang={textLang}>{text}</p>
+        {commits > 0 && <small>{ko ? `최근 ${ACTIVITY_DAYS}일 · 커밋 ${commits}개` : `${commits} commits · ${ACTIVITY_DAYS} days`}</small>}
+        <div class="resources">
+          <a href={href} aria-label={title + ' · GitHub'}>GitHub ↗</a>
+          {related && <a href={related}>{ko ? '개발기' : 'Devlog'} →</a>}
+          {website && <a href={website}>{ko ? '웹사이트' : 'Website'} ↗</a>}
+        </div>
+      </article>
+    ))}
+  </div>
+  <div class="shelf"></div>
+</section>
+<style>
+  section { margin: 70px 0 78px; }
+  .heading, h2, .heading a, .top { display: flex; align-items: center; gap: 10px; }
+  .heading { justify-content: space-between; margin-bottom: 38px; }
+  h2 { font-size: clamp(22px, 2.55vw, 32px); font-weight: 900; line-height: 1.3; margin: 0; letter-spacing: -.04em; }
+  .heading a { font-weight: 800; font-size: 14px; color: var(--accent); gap: 5px; }
+  .heading a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .books { display: grid; grid-template-columns: repeat(auto-fit, minmax(25%, 1fr)); align-items: end; gap: 22px; margin-inline: 20px; }
+  .book {
+    position: relative; display: flex; flex-direction: column; padding: 26px 22px 24px 36px;
+    min-height: calc(244px + var(--rise)); border-radius: 7px 17px 3px 3px;
+    background: #d8d0ff; color: #332854; box-shadow: inset 0 -6px #28214519, inset 0 0 0 1px #35264c20;
+    transition: transform .2s;
+  }
+  .book:nth-child(2) { background: #bce8df; color: #193e42; }
+  .book:nth-child(3) { background: #ffdbc4; color: #582e39; }
+  :global([data-time=night]) .book { background: #463b75; color: #f3f0ff; }
+  :global([data-time=night]) .book:nth-child(2) { background: #245155; }
+  :global([data-time=night]) .book:nth-child(3) { background: #633e4d; }
+  .book::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 16px; border-radius: 7px 0 0; background: linear-gradient(90deg,#0002, #fff3 32%, #0001 85%, #0002); border-right: 1px solid #0002; }
+  .top { font-size: 14px; font-weight: 800; }
+  h3 { font-size: 24px; font-weight: 900; margin: 14px 0 6px; line-height: 1.2; }
+  p { margin: 0 0 12px; font-weight: 600; line-height: 1.5; font-size: 15px; }
+  small { margin-top: auto; font-weight: 800; }
+  .resources a:first-child::after { content: ''; position: absolute; inset: 0; }
+  .resources { display: flex; flex-wrap: wrap; gap: 2px 16px; padding-top: 8px; font-size: 14px; font-weight: 800; }
+  .resources a { padding: 4px 0; }
+  .resources a + a { position: relative; }
+  .resources a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .shelf { height: 14px; border-radius: 5px; background: #c49578; border-top: 5px solid #e9c09b; box-shadow: 0 8px 12px -5px var(--shadow); }
+  @media (prefers-reduced-motion:no-preference) {
+    .book:hover { transform: translateY(-5px); }
+  }
+  @media(min-width:851px) and (max-width:1080px) {
+    .heading { margin-bottom: 76px; }
+  }
+  @media(max-width:850px) {
+    section { margin: 60px 0; }
+    .heading { margin-bottom: 76px; }
+    .books { grid-template-columns: 1fr; gap: 10px; margin-inline: 6px; }
+    .book { min-height: 0; padding: 18px 18px 18px 30px; }
+    .top { font-size: 13px; }
+    h3 { font-size: 21px; margin-top: 8px; }
+  }
+</style>
