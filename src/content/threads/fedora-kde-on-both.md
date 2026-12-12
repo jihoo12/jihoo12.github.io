@@ -2,7 +2,7 @@
 title: "데스크톱도 Fedora KDE로 옮겼어요"
 pubDate: 2026-12-12
 lang: ko
-draft: true
+draft: false
 ---
 
 데스크톱에서는 Debian을, 노트북에서는 Fedora를 쓰고 있었어요. 둘 다 데스크톱 환경은 KDE Plasma였고요.

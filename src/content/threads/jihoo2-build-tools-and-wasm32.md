@@ -2,7 +2,7 @@
 title: "jihoo2 빌드에 필요한 도구를 줄이고 있어요"
 pubDate: 2026-12-12
 lang: ko
-draft: true
+draft: false
 ---
 
 요즘 [jihoo2](https://github.com/jihoo-language/jihoo2) 컴파일러가 외부 도구에 맡기던 일을 하나씩 직접 처리하도록 바꾸고 있어요.
