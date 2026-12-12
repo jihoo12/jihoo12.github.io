@@ -86,4 +86,13 @@ const threads = defineCollection({
 	}),
 });
 
-export const collections = { blog, blogKo, comics, papers, threads };
+// Translations share the original note's ID, date and publication status.
+const threadTranslations = defineCollection({
+	loader: glob({ base: './src/content/thread-translations', pattern: '**/[^_]*.md' }),
+	schema: z.object({
+		title: z.string().trim().min(1).optional(),
+		lang: z.enum(['en', 'ko']),
+	}),
+});
+
+export const collections = { blog, blogKo, comics, papers, threads, threadTranslations };

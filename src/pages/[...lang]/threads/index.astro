@@ -1,5 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import LanguageSwitch from '../../../components/LanguageSwitch.astro';
+import { localizedThreads } from '../../../lib/threads';
 import StudioBanner from '../../../components/StudioBanner.astro';
 import Icon from '../../../components/Icon.astro';
 import BaseHead from '../../../components/BaseHead.astro';
@@ -20,12 +22,10 @@ const t = lang === 'ko'
       summary: 'Quick notes, half-formed ideas, and links I want to come back to.',
       empty: 'No notes here yet.', draft: 'Draft', permalink: 'Link to this note',
     };
-const threads = await getCollection('threads', ({ data }) => import.meta.env.DEV || !data.draft);
-threads.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || a.id.localeCompare(b.id));
-const entries = await Promise.all(threads.map(async (entry) => ({
-  entry,
-  id: 'note-' + entry.id,
-  ...(await render(entry)),
+const threads = await localizedThreads(lang);
+const entries = await Promise.all(threads.map(async note => ({
+  ...note,
+  Content: (await render(note.entry)).Content,
 })));
 const formatDate = dateLabel(lang);
 ---
@@ -42,9 +42,9 @@ const formatDate = dateLabel(lang);
         {entries.length > 0 && (
           <nav aria-label={t.index} id="note-index">
             <h2><Icon name="pen" />{t.index}</h2>
-            {entries.map(({ entry, id }) => (
+            {entries.map(({ entry, id, pubDate }) => (
               <a href={'#' + encodeURIComponent(id)}>
-                <time datetime={entry.data.pubDate.toISOString()}>{formatDate.format(entry.data.pubDate)}</time>
+                <time datetime={pubDate.toISOString()}>{formatDate.format(pubDate)}</time>
                 {entry.data.title && <span lang={entry.data.lang}>{entry.data.title}</span>}
               </a>
             ))}
@@ -52,12 +52,17 @@ const formatDate = dateLabel(lang);
         )}
         {entries.length ? (
           <ol class="feed" aria-label={t.title}>
-            {entries.map(({ entry, id, Content }) => (
+            {entries.map(({ entry, id, pubDate, draft, bilingual, Content }) => (
               <li>
                 <article id={id}>
                   <div class="note-meta">
-                    <time datetime={entry.data.pubDate.toISOString()}>{formatDate.format(entry.data.pubDate)}</time>
-                    {entry.data.draft && <span class="draft">{t.draft}</span>}
+                    <time datetime={pubDate.toISOString()}>{formatDate.format(pubDate)}</time>
+                    {draft && <span class="draft">{t.draft}</span>}
+                    {bilingual ? (
+                      <LanguageSwitch lang={lang} en={'/threads/#' + encodeURIComponent(id)} ko={'/ko/threads/#' + encodeURIComponent(id)} />
+                    ) : entry.data.lang !== lang && (
+                      <span class="original" lang={entry.data.lang}>{entry.data.lang === 'ko' ? '한국어' : 'English'}</span>
+                    )}
                     <a class="permalink" href={'#' + encodeURIComponent(id)} aria-label={t.permalink} title={t.permalink}>
                       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5m2 6a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
@@ -81,6 +86,15 @@ const formatDate = dateLabel(lang);
     <Footer />
   </body>
 </html>
+<script>
+  // Both localized feeds use the same note anchors, including after index navigation.
+  const languageLink = document.querySelector<HTMLAnchorElement>('.site-head .lang')!;
+  function preserveNote() {
+    languageLink.hash = location.hash.startsWith('#note-') ? location.hash : '';
+  }
+  preserveNote();
+  window.addEventListener('hashchange', preserveNote);
+</script>
 <style>
   .threads-column { display: grid; grid-template-columns: minmax(0,1fr) 29%; gap: 4%; margin-top: 48px; align-items: start; }
   nav { grid-area: 1/2; position: sticky; top: 24px; max-height: calc(100vh - 48px); padding: 24px; border-radius: 20px; background: #fff9e6; border: 1px solid #eedfb7; box-shadow: var(--studio-shadow); overflow: auto; }
@@ -95,8 +109,10 @@ const formatDate = dateLabel(lang);
   article::before { content: ''; position: absolute; left: 50%; top: -10px; width: 96px; height: 23px; background: #b7a9fbc9; transform: translateX(-50%) rotate(-4deg); }
   li:nth-child(even) article::before { background: #9edbcbbf; transform: translateX(-50%) rotate(4deg); }
   article:target { outline: 2px solid var(--accent); }
-  .note-meta { display: flex; gap: 12px; align-items: center; }
-  .permalink { margin-left: auto; display: flex; padding: 10px; margin-block: -9px; color: var(--accent); border-radius: 50%; }
+  .note-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .note-meta time { margin-right: auto; }
+  .original { font-size: 13px; font-weight: 800; color: var(--accent); }
+  .permalink { display: flex; padding: 10px; margin-block: -9px; color: var(--accent); border-radius: 50%; }
   .permalink:hover { background: var(--accent-soft); }
   .draft { background: var(--star); color: #292747; font-size: 12px; padding: 2px 10px; font-weight: 800; border-radius: 10px; }
   .thread-text { line-height: 1.85; color: var(--prose); font-size: 17px; }
@@ -115,5 +131,10 @@ const formatDate = dateLabel(lang);
     .back { display: inline-block; margin-top: 16px; color: var(--accent); font-weight: 800; font-size: 14px; }
     .thread-text { font-size: 16px; }
     nav a:only-of-type { padding-bottom: 0; }
+  }
+  @media(max-width:420px) {
+    .note-meta { display: grid; grid-template-columns: 1fr auto auto; }
+    .note-meta :global(.lang-switch) { grid-row: 2; grid-column: 1/-1; justify-self: start; }
+    .permalink { grid-column: 3; }
   }
 </style>

@@ -1,6 +1,7 @@
 ---
 import { getImage, Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
+import { localizedThreads } from '../../lib/threads';
 import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
@@ -38,7 +39,7 @@ const t = ko ? {
 
 const visible = ({ data }: { data: { draft: boolean } }) => import.meta.env.DEV || !data.draft;
 const [posts, translations, threads, comics] = await Promise.all([
-  getCollection('blog', visible), getCollection('blogKo', visible), getCollection('threads', visible), publishedComics(),
+  getCollection('blog', visible), getCollection('blogKo', visible), localizedThreads(lang), publishedComics(),
 ]);
 const translated = new Map(translations.map(post => [post.id, post]));
 function journal(post: typeof posts[number]) {
@@ -54,7 +55,7 @@ const playURL = new URL('/nixchan/island/', Astro.site);
 const islandPost = posts.find(post => post.id === 'nixchan-island-one-question-no-physics-engine');
 const islandComic = comics.find(comic => comicSlug(comic.id) === 'nixchan-island-one-question');
 const comicPath = (id: string) => at(`/comics/${comicSlug(id)}/`);
-const latest = threads.sort((a,b) => +b.data.pubDate - +a.data.pubDate || a.id.localeCompare(b.id)).slice(0, 2);
+const latest = threads.slice(0, 2);
 const notes = posts.sort((a,b) => +b.data.pubDate - +a.data.pubDate).slice(0, comics.length ? 2 : 3).map((post,i) => {
   const entry = journal(post);
   return { ...entry, data: {title: entry.data.title, pubDate: entry.data.pubDate}, kind: labels.journal, image: entry.data.heroImage ?? post.data.heroImage ?? (i ? coffee : math) };
@@ -111,9 +112,9 @@ const [light, dusk, dark] = await Promise.all([day, sunset, night].map(src => ge
                 <h3><Icon name="pen" />{t.threads}</h3>
                 <a href={at('/threads/')}>{t.all}<Icon name="arrow" size={16} /></a>
               </div>
-              {latest.map(({ id, data }) => (
-                <a class="thread" href={at('/threads/') + '#note-' + encodeURIComponent(id)}>
-                  <time datetime={data.pubDate.toISOString()}>{date.format(data.pubDate)}</time>
+              {latest.map(({ id, pubDate, entry: { data } }) => (
+                <a class="thread" href={at('/threads/') + '#' + encodeURIComponent(id)}>
+                  <time datetime={pubDate.toISOString()}>{date.format(pubDate)}</time>
                   <span lang={data.title ? data.lang : lang}>{data.title ?? t.untitled}</span>
                 </a>
               ))}

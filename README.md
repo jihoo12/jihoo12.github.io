@@ -16,6 +16,13 @@ Nixkit, her snow magic and her own page) is a site of its own now:
 `/gallery/`, `/play/cloudhop/`, …) redirect to it (`astro.config.mjs`), and
 `/home-scene.json` gives its 3D path the projects, notes and comics it walks past.
 
+## Thread translations
+
+Write the original in `src/content/threads/`. An optional translation goes under the same
+filename in `src/content/thread-translations/` with its own `lang` and optional `title`.
+Both versions use the original's date, draft flag and permalink fragment. The feed and
+homepage fall back to the original when a translation is missing.
+
 ## Development
 
 Tools come from the Nix flake (`nix develop`), which provides Node.js:

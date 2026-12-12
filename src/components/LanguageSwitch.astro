@@ -1,0 +1,17 @@
+---
+import type { Lang } from '../i18n';
+
+interface Props { lang: Lang; en: string; ko: string }
+const { lang, en, ko } = Astro.props;
+---
+<div class="lang-switch" role="group" aria-label={lang === 'ko' ? '언어' : 'Language'}>
+  <a href={en} hreflang="en" lang="en" data-lang="en" aria-current={lang === 'en' ? 'true' : undefined}>English</a>
+  <a href={ko} hreflang="ko" lang="ko" data-lang="ko" aria-current={lang === 'ko' ? 'true' : undefined}>한국어</a>
+</div>
+<style>
+  .lang-switch { display: flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  a { font-size: 13px; font-weight: 800; line-height: 1.6; padding: 5px 12px; border-radius: 999px; color: var(--muted); }
+  a:hover { color: var(--accent); }
+  a[aria-current] { background: var(--star); color: #1c1a3e; }
+  @media(max-width:480px) { a { padding-inline: 9px; } }
+</style>
