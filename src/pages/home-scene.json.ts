@@ -1,20 +1,20 @@
 // What Nixchan's 3D path (https://jihoo12.github.io/nixchan/experimental/, github.com/jihoo12/nixchan)
-// walks past: the busiest projects, the latest notes and comics. It's the same origin, so the path
+// walks past: the selected projects, the latest notes and comics. It's the same origin, so the path
 // fetches this as it opens.
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
-import { featuredProjects } from '../lib/projects';
+import { projects as selectedProjects } from '../lib/projects';
 import { publishedComics, comicSlug } from '../lib/comics';
 
 const dateLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
 export const GET: APIRoute = async () => {
-	const projects = (await featuredProjects(3)).map(({ data, commits }) => ({
+	const projects = selectedProjects.map((data) => ({
 		title: data.title,
-		tagline: data.tagline,
+		tagline: data.description.en,
 		language: data.language,
-		commits,
+		commits: 0, // The 3D path hides activity labels for unranked projects.
 		href: data.repo,
 	}));
 

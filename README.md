@@ -16,6 +16,13 @@ Nixkit, her snow magic and her own page) is a site of its own now:
 `/gallery/`, `/play/cloudhop/`, …) redirect to it (`astro.config.mjs`), and
 `/home-scene.json` gives its 3D path the projects, notes and comics it walks past.
 
+## Projects
+
+Edit [the project list](src/lib/projects.ts) to update the Projects page, the
+home shelf and the projects in `/home-scene.json`. The order in the file is
+the display order. Each entry links to its journal post when that post is
+visible, using the Korean translation when available.
+
 ## Thread translations
 
 Write the original in `src/content/threads/`. An optional translation goes under the same

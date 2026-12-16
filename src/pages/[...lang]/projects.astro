@@ -1,40 +1,26 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { FAMILIES, GITHUB_USER, PROFILES, PROJECT_OWNERS } from '../../consts';
-import { ACTIVITY_DAYS } from '../../lib/activity';
-import { getCollection } from 'astro:content';
-import { projectInfo } from '../../lib/project-info';
-import { rankedProjects } from '../../lib/projects';
 import StudioBanner from '../../components/StudioBanner.astro';
-import ArchiveFilter from '../../components/ArchiveFilter.astro';
-import Icon from '../../components/Icon.astro';
-import { langPaths, ogLocale, pairAlternates, routeLang } from '../../i18n';
+import { PROFILES } from '../../consts';
+import { localizedProjects } from '../../lib/projects';
+import { langPaths, localize, ogLocale, pairAlternates, routeLang } from '../../i18n';
 
 export const getStaticPaths = langPaths;
 const lang = routeLang(Astro.params.lang);
 const ko = lang === 'ko';
 const title = ko ? '프로젝트' : 'Projects';
-const description = ko ? '직접 만드는 언어와 운영체제, 데스크톱 도구를 모았어요.' : 'Languages, operating systems and desktop tools I build.';
+const description = ko
+  ? '제가 만든 프로그래밍 언어 jihoop과 3D Wayland 컴포지터 Shady를 소개해요.'
+  : 'I build jihoop, a programming language, and Shady, a 3D Wayland compositor.';
 const posts = await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft);
 const translations = ko ? await getCollection('blogKo', ({ data }) => import.meta.env.DEV || !data.draft) : [];
-const articles = posts.map(({ id }) => ({
-  id, href: translations.some(post => post.id === id) ? `/ko/blog/${id}/` : `/blog/${id}/`,
-}));
-const projects = (await rankedProjects()).map(project => ({
-  ...project, ...projectInfo(project.data.repo, lang, articles),
-}));
-const families = PROJECT_OWNERS.map(owner => {
-  const items = projects.filter(project => project.data.owner.toLowerCase() === owner.toLowerCase());
-  return {
-    owner, items, name: FAMILIES[owner]?.[lang].name ?? owner,
-    blurb: FAMILIES[owner]?.[lang].blurb,
-    commits: items.reduce((total, item) => total + item.commits, 0),
-  };
-}).filter(family => family.items.length)
-  .sort((a, b) => Number(a.owner === GITHUB_USER) - Number(b.owner === GITHUB_USER) || b.commits - a.commits);
+const projects = localizedProjects(lang, posts.map(({ id }) => ({
+  id, href: localize(`/blog/${id}/`, translations.some(post => post.id === id) ? 'ko' : 'en'),
+})));
 ---
 <!doctype html>
 <html lang={lang}>
@@ -47,51 +33,21 @@ const families = PROJECT_OWNERS.map(owner => {
         <a href={PROFILES.npm}>npm ↗</a>
         <a href={PROFILES.pypi}>PyPI ↗</a>
       </StudioBanner>
-      {families.length > 0 ? (
-        <>
-          <ArchiveFilter label={ko ? '프로젝트, 언어, 태그 검색' : 'Search projects, languages…'}
-            options={families.map(family => ({ id: family.owner, label: family.name }))} />
-          {families.map(family => (
-            <section data-group aria-labelledby={'family-' + family.owner}>
-              <div class="heading">
-                <h2 class="collection-heading" id={'family-' + family.owner}>
-                  <Icon name="folder" size={26} />{family.name}
-                </h2>
-                <a href={'https://github.com/' + family.owner}>@{family.owner} ↗</a>
-              </div>
-              <p>{family.blurb}</p>
-              <div class="shelf">
-                {family.items.map(({ data, commits, summary, related }) => (
-                  <div data-key={family.owner} data-entry={[data.title, data.description, summary, data.language, ...data.tags].join(' ')}>
-                    <ProjectCard project={data} commits={commits} summary={summary} related={related} lang={lang} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-          <p class="note">{ko ? `최근 ${ACTIVITY_DAYS}일 동안 작업한 공개 저장소를 분류별로 커밋이 많은 순서대로 보여 줘요.` : `Public repositories grouped by owner and sorted by commits in the last ${ACTIVITY_DAYS} days.`}</p>
-        </>
-      ) : (
-        <p class="note">{ko ? '최근 활동을 불러오지 못했어요.' : 'Recent activity is unavailable.'} <a href={PROFILES.github + '?tab=repositories'}>GitHub ↗</a></p>
-      )}
+      <div class="shelf">
+        {projects.map(project => <ProjectCard project={project} lang={lang} />)}
+      </div>
     </main>
     <Footer />
   </body>
 </html>
 <style>
-  section { margin-top: 38px; }
-  section + section { margin-top: 54px; }
-  .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .heading a, .note a { font-weight: 800; font-size: 14px; color: var(--accent); }
-  .heading a:hover, .note a:hover { text-decoration: underline; }
-  section p, .note { margin: 10px 0 22px; color: var(--muted); font-size: 16px; font-weight: 600; }
-  .shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 20px; }
-  .shelf > div { min-width: 0; display: flex; }
-  .note { font-size: 14px; margin: 44px 0 0; }
-  @media(max-width:850px) {
-    .shelf { gap: 14px; }
-    section { margin-top: 28px; }
-    section + section { margin-top: 38px; }
-    section p { font-size: 15px; margin-bottom: 16px; }
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 32px;
+  }
+  @media (max-width: 760px) {
+    .shelf { grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
   }
 </style>

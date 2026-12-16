@@ -1,198 +1,61 @@
 ---
-import { REGISTRIES } from '../consts';
-import { ACTIVITY_DAYS } from '../lib/activity';
-import type { ProjectData } from '../lib/projects';
 import type { Lang } from '../i18n';
+import type { LocalizedProject } from '../lib/projects';
+import Icon from './Icon.astro';
 
 interface Props {
-  project: ProjectData;
-  // Commits in the activity window, shown when there were any.
-  commits?: number;
-  summary?: string;
-  related?: string;
-  // Language of the page. GitHub descriptions stay as written.
-  lang?: Lang;
+  project: LocalizedProject;
+  lang: Lang;
 }
 
-const { project, commits = 0, summary, related, lang = 'en' } = Astro.props;
-const { title, description, language, tags, repo, homepage, stars, package: pkg } = project;
-const registry = pkg && REGISTRIES[pkg.registry];
+const { project, lang } = Astro.props;
+const { title, category, description, tags, icon, repo, homepage, related } = project;
 const ko = lang === 'ko';
-const t = ko
-  ? { stars: `GitHub 별 ${stars}개`, recent: `최근 ${ACTIVITY_DAYS}일 동안 커밋 ${commits}개`, activity: `커밋 ${commits} · ${ACTIVITY_DAYS}일`, source: '소스', website: '웹사이트' }
-  : { stars: `${stars} stars on GitHub`, recent: `${commits} commits in the last ${ACTIVITY_DAYS} days`, activity: `${commits} commits · ${ACTIVITY_DAYS}d`, source: 'Source', website: 'Website' };
-const languageColors: Record<string, string> = {
-  Rust: '#d39a6a',
-  C: '#8a9bb0',
-  'C++': '#c27a9a',
-  JavaScript: '#e0c264',
-  TypeScript: '#6f93c4',
-  Python: '#6f9a8e',
-};
 ---
-<article style={`--spine:${languageColors[language] ?? 'var(--glow)'}`} class="project-card">
-  <div class="card-top">
-    <span class="language"><span class="lang-dot" style={`background:${languageColors[language] ?? 'var(--faint)'}`}></span>{language}</span>
-    <span class="card-badges">
-      {stars > 0 && <span class="activity" title={t.stars}>★ {stars}</span>}
-      {commits > 0 && <span class="activity" title={t.recent}>{t.activity}</span>}
-      {registry && <span class="registry">{registry.label}</span>}
-    </span>
-  </div>
-  <h3><a href={repo} target="_blank" rel="noopener noreferrer">{title} <span aria-hidden="true">↗</span></a></h3>
-  <p class="tagline" lang={summary ? lang : 'en'}>{summary ?? description}</p>
-  {pkg && registry && (
-    <a class="install" href={registry.url(pkg.name)} target="_blank" rel="noopener noreferrer"><code>{registry.install(pkg.name)}</code><span aria-hidden="true">↗</span></a>
-  )}
-  <div class="card-bottom">
-    <ul class="tags">{tags.map((tag) => <li>{tag}</li>)}</ul>
-    <div class="links">
-      <a href={repo} target="_blank" rel="noopener noreferrer">{t.source}</a>
-      {related && <a href={related}>{ko ? '개발기' : 'Devlog'}</a>}
-      {/^https?:\/\//.test(homepage) && <a href={homepage} target="_blank" rel="noopener noreferrer">{t.website}</a>}
-    </div>
+<article class="project-card">
+  <div class="category"><Icon name={icon} size={20} />{category}</div>
+  <h2><a href={homepage}>{title}</a></h2>
+  <p>{description}</p>
+  <ul class="tags">{tags.map(tag => <li>{tag}</li>)}</ul>
+  <div class="links">
+    <a href={homepage}>{ko ? '웹사이트' : 'Website'}</a>
+    <a href={repo} aria-label={title + ' · GitHub'}>GitHub</a>
+    {related && <a href={related}>{ko ? '개발기' : 'Devlog'}</a>}
   </div>
 </article>
 <style>
   .project-card {
-    position: relative;
+    --spine: #a697e6;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 24px 22px 20px 32px;
-    flex: 1; min-width: 0; overflow-wrap: anywhere;
+    padding: 26px 28px;
     border: 1px solid var(--line);
+    border-left: 10px solid var(--spine);
     background: var(--surface);
     border-radius: 7px 19px 19px 7px;
     box-shadow: var(--studio-shadow);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
-  .project-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px -8px var(--shadow);
-  }
-  .project-card::before {
-    content: ''; position: absolute; inset: 0 auto 0 0; width: 11px; border-radius: 7px 0 0 7px;
-    background: linear-gradient(90deg,#0002, #fff3 40%, #0001),var(--spine);
-  }
-  .card-top {
+  .project-card:nth-child(2) { --spine: #6bbfae; }
+  .category, .tags, .links {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--accent);
-  }
-  .language {
-    display: inline-flex;
-    align-items: center;
     gap: 8px;
-  }
-  .lang-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-  }
-  .card-badges {
-    flex-wrap: wrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .activity {
-    font-weight: 600;
-    color: var(--faint);
-  }
-  .registry {
-    background: #fdf3d6;
-    color: #9a7313;
-    padding: 4px 9px;
-    border-radius: 20px;
-    letter-spacing: 0.5px;
-  }
-  h3 {
-    margin: 0;
-    font-size: 25px;
-    font-weight: 900;
-    line-height: 1.2;
-  }
-  h3 span {
-    color: var(--accent);
-    font-size: 17px;
-    margin-left: 4px;
-  }
-  .tagline {
-    margin: 0;
-    color: var(--muted);
-    font-size: 15.5px;
-    line-height: 1.6;
-  }
-  .install {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: var(--accent-soft);
-    border-radius: 7px;
-    padding: 11px 14px;
-    color: var(--navy);
-    font-size: 12.5px;
-    transition: background 0.2s;
-  }
-  .install:hover {
-    background: color-mix(in srgb, var(--accent-soft) 80%, var(--accent));
-  }
-  .install code {
-    overflow-wrap: anywhere;
-  }
-  .card-bottom {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-top: 6px;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .tags li {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-radius: 20px;
-    padding: 3px 9px;
-  }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
     font-size: 14px;
     font-weight: 800;
-    color: var(--navy);
+    color: var(--accent);
   }
-  .links a {
-    border-bottom: 1px solid var(--sky);
-    padding-bottom: 2px;
-  }
-  .links a:hover {
-    border-color: var(--navy);
-  }
+  h2 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 900; }
+  h2 a:hover { color: var(--accent); }
+  p { margin: 0 0 8px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+  .tags { margin: auto 0 0; padding: 0; list-style: none; }
+  .tags li { background: var(--accent-soft); border-radius: 20px; padding: 3px 10px; font-size: 13px; }
+  .links { gap: 8px 20px; font-size: 15px; color: var(--navy); padding-top: 8px; }
+  .links a { border-bottom: 2px solid var(--sky); }
+  .links a:hover { border-color: var(--star); }
   @media (max-width: 480px) {
-    .project-card {
-      padding: 20px 16px 18px 26px;
-    }
-    h3 {
-      font-size: 20px;
-    }
+    .project-card { padding: 20px; }
+    h2 { font-size: 26px; }
   }
-  @media(prefers-reduced-motion:reduce) { .project-card:hover { transform: none; } }
 </style>
